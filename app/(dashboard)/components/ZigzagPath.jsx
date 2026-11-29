@@ -9,6 +9,7 @@ import {
 } from "@/lib/journeyScroll";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 
 let journeyScrollMountId = 0;
 
@@ -31,16 +32,76 @@ function findNewlyUnlockedGift(lessons) {
   return null;
 }
 
+function JourneyFinishMarker({ animationData, isCelebrating }) {
+  const [dotLottie, setDotLottie] = useState(null);
+
+  useEffect(() => {
+    if (!dotLottie) return;
+
+    dotLottie.setLoop(isCelebrating);
+    if (isCelebrating) {
+      dotLottie.play();
+    } else {
+      dotLottie.pause();
+    }
+  }, [dotLottie, isCelebrating]);
+
+  return (
+    <div
+      role="img"
+      aria-label="Journey finish flag"
+      className="flex h-28 w-28 items-center justify-center"
+    >
+      {animationData ? (
+        <DotLottieReact
+          data={animationData}
+          autoplay={false}
+          loop={false}
+          dotLottieRefCallback={setDotLottie}
+          style={{ width: 112, height: 112 }}
+          aria-hidden="true"
+        />
+      ) : null}
+    </div>
+  );
+}
+
 export function ZigzagPath({ lessons, levels, isLoading = false }) {
+  const [finishAnimationData, setFinishAnimationData] = useState(null);
   const [currentLevelId, setCurrentLevelId] = useState("");
   const hasScrolledRef = useRef(false);
   const prevLessonsRef = useRef(lessons);
   const hasMountedWithLessonsRef = useRef(false);
   const lessonsChangedRef = useRef(false);
+  const prevJourneyCompleteRef = useRef(false);
   const stickRef = useRef(false);
   const landOnGiftRef = useRef(false);
   const landFlagReadRef = useRef(false);
   const heldScrollRef = useRef(null);
+  const finishNodeRef = useRef(null);
+  const [isFinishNodeIntersecting, setIsFinishNodeIntersecting] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch("/animations/chequered-flag.json")
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Failed to preload the journey finish animation");
+        }
+        return response.json();
+      })
+      .then((animationData) => {
+        if (!cancelled) setFinishAnimationData(animationData);
+      })
+      .catch((error) => {
+        console.error("Journey finish animation preload failed:", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const currentLevel = levels.find((l) => l.id === currentLevelId);
 
@@ -61,8 +122,30 @@ export function ZigzagPath({ lessons, levels, isLoading = false }) {
 
   // Whether every lesson across the whole journey has been completed, i.e.
   // there's genuinely nothing left to unlock right now.
+  const journeyLessons = lessons.filter((lesson) => lesson.type !== "trophy");
   const isJourneyComplete =
-    !isLoading && lessons.length > 0 && lessons.every((l) => l.isCompleted);
+    !isLoading &&
+    journeyLessons.length > 0 &&
+    journeyLessons.every((lesson) => lesson.isCompleted);
+  const finalJourneyLesson = journeyLessons[journeyLessons.length - 1];
+  const isFinishNodeVisible =
+    isJourneyComplete &&
+    (typeof IntersectionObserver === "undefined" || isFinishNodeIntersecting);
+
+  useEffect(() => {
+    const node = finishNodeRef.current;
+    if (!isJourneyComplete || !node || typeof IntersectionObserver === "undefined") {
+      setIsFinishNodeIntersecting(false);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsFinishNodeIntersecting(entry.isIntersecting),
+      { threshold: 0.4 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [finalJourneyLesson?.id, isJourneyComplete]);
 
   const getPosition = (index) => {
     const x = PATH_CENTER + Math.sin(index * PATH_FREQUENCY) * PATH_AMPLITUDE;
@@ -138,16 +221,26 @@ export function ZigzagPath({ lessons, levels, isLoading = false }) {
     if (!hasMountedWithLessonsRef.current) {
       hasMountedWithLessonsRef.current = true;
       prevLessonsRef.current = lessons;
+      prevJourneyCompleteRef.current = isJourneyComplete;
       return;
     }
-    if (prevLessonsRef.current !== lessons) {
-      if (!stickRef.current) {
+    const journeyCompletionChanged =
+      prevJourneyCompleteRef.current !== isJourneyComplete;
+
+    if (prevLessonsRef.current !== lessons || journeyCompletionChanged) {
+      if (journeyCompletionChanged) {
+        // Completing the final lesson must bring the finish marker into view,
+        // even if an earlier gift interaction pinned the journey scroll.
+        stickRef.current = false;
+        hasScrolledRef.current = false;
+      } else if (!stickRef.current) {
         hasScrolledRef.current = false;
       }
       lessonsChangedRef.current = true;
       prevLessonsRef.current = lessons;
+      prevJourneyCompleteRef.current = isJourneyComplete;
     }
-  }, [lessons]);
+  }, [isJourneyComplete, lessons]);
 
   useEffect(() => {
     if (heldScrollRef.current == null) return undefined;
@@ -184,7 +277,7 @@ export function ZigzagPath({ lessons, levels, isLoading = false }) {
       sessionStorage.removeItem("nakhlah:journey-scroll-node");
     }
 
-    if (isInPlaceRefresh) {
+    if (isInPlaceRefresh && !isJourneyComplete) {
       const savedScroll = takeRememberedJourneyScroll();
       if (savedScroll != null) {
         heldScrollRef.current = savedScroll;
@@ -197,6 +290,10 @@ export function ZigzagPath({ lessons, levels, isLoading = false }) {
     }
 
     const getTargetEl = () => {
+      if (isJourneyComplete && finishNodeRef.current) {
+        return { el: finishNodeRef.current, landedOnGift: false };
+      }
+
       if (landOnGiftRef.current) {
         const gift = findNewlyUnlockedGift(lessons);
         if (gift) {
@@ -261,7 +358,7 @@ export function ZigzagPath({ lessons, levels, isLoading = false }) {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [lessons, isLoading]);
+  }, [lessons, isLoading, isJourneyComplete]);
 
   return (
     <div className="relative lg:max-w-3xl mx-auto pt-4">
@@ -312,6 +409,7 @@ export function ZigzagPath({ lessons, levels, isLoading = false }) {
                           isCompleted={lesson.isCompleted}
                           isCurrent={lesson.isCurrent}
                           isLocked={lesson.isLocked}
+                          isJourneyFinal={lesson.isJourneyFinal}
                           isGiftOpened={lesson.isGiftOpened}
                           icon={lesson.icon}
                           type={lesson.type}
@@ -375,6 +473,30 @@ export function ZigzagPath({ lessons, levels, isLoading = false }) {
                     </div>
                   );
                 })}
+
+                {finalJourneyLesson &&
+                levelLessons.some((lesson) => lesson.id === finalJourneyLesson.id) ? (
+                  <div
+                    id="journey-finish-node"
+                    ref={finishNodeRef}
+                    aria-label="Journey finish node"
+                    className="relative h-28 w-full"
+                  >
+                    <div
+                      className="absolute"
+                      style={{
+                        left: getPosition(lessons.length).left,
+                        top: "50%",
+                        transform: `${getPosition(lessons.length).transform} translateY(-50%)`,
+                      }}
+                    >
+                      <JourneyFinishMarker
+                        animationData={finishAnimationData}
+                        isCelebrating={isJourneyComplete && isFinishNodeVisible}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
           );

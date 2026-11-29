@@ -14,6 +14,7 @@ export function Circle({
   isCompleted,
   isCurrent,
   isLocked,
+  isJourneyFinal = false,
   isGiftOpened = false,
   icon,
   type,
@@ -152,6 +153,7 @@ export function Circle({
         <LessonSelectionPopup
           taskId={nodeId}
           isCompleted={isCompleted}
+          isJourneyFinal={isJourneyFinal}
           isCurrent={isCurrent}
           isLocked={isLocked}
           isTaskGiftBox={isTrophy}
