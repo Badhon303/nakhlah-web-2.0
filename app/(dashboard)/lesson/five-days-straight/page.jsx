@@ -1,48 +1,48 @@
-"use client";
+"use client"
 
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
-import { StreakIcon } from "@/components/icons/PublicAssetIcons";
-import { Check } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { useSession } from "@/lib/auth-client";
-import { fetchLearnerStreak } from "@/services/api";
-import { getSessionToken, isSessionValid } from "@/lib/authUtils";
-import { getCurrentStreakCount, getRecentStreakDays } from "@/lib/streakUtils";
+import { motion } from "framer-motion"
+import { Button } from "@/components/ui/button"
+import { useRouter } from "next/navigation"
+import { StreakIcon } from "@/components/icons/PublicAssetIcons"
+import { Check } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { useSession } from "@/lib/auth-client"
+import { fetchLearnerStreak } from "@/services/api"
+import { getSessionToken, isSessionValid } from "@/lib/authUtils"
+import { getCurrentStreakCount, getRecentStreakDays } from "@/lib/streakUtils"
 
 export default function FiveDaysStraight() {
-  const router = useRouter();
-  const { data: session, status } = useSession();
-  const [streakData, setStreakData] = useState(null);
+  const router = useRouter()
+  const { data: session, status } = useSession()
+  const [streakData, setStreakData] = useState(null)
 
   useEffect(() => {
     const loadStreak = async () => {
-      if (status === "loading") return;
-      if (!isSessionValid(session)) return;
+      if (status === "loading") return
+      if (!isSessionValid(session)) return
 
-      const token = getSessionToken(session);
-      if (!token) return;
+      const token = getSessionToken(session)
+      if (!token) return
 
-      const result = await fetchLearnerStreak(token);
+      const result = await fetchLearnerStreak(token)
       if (result.success) {
-        setStreakData(result.streak || null);
+        setStreakData(result.streak || null)
       }
-    };
+    }
 
-    loadStreak();
-  }, [session, status]);
+    loadStreak()
+  }, [session, status])
 
   const recentDays = useMemo(() => {
-    return getRecentStreakDays(streakData, 7);
-  }, [streakData]);
+    return getRecentStreakDays(streakData, 7)
+  }, [streakData])
 
-  const currentStreak = getCurrentStreakCount(streakData);
-  const trackedCompletedDays = recentDays.filter((day) => day.completed).length;
+  const currentStreak = getCurrentStreakCount(streakData)
+  const trackedCompletedDays = recentDays.filter((day) => day.completed).length
 
   const handleContinue = () => {
-    router.push("/");
-  };
+    router.push("/")
+  }
 
   return (
     <div className="h-[calc(100dvh_-_var(--sat)_-_var(--sab))] min-h-0 overflow-hidden sm:min-h-[calc(100vh_-_64px)] sm:h-auto lg:min-h-screen bg-background flex flex-col items-center justify-center p-4">
@@ -51,7 +51,7 @@ export default function FiveDaysStraight() {
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="bg-transparent lg:bg-card rounded-none lg:rounded-3xl shadow-none lg:shadow-lg border-0 lg:border lg:border-border p-0 lg:p-8 max-h-[calc(100dvh-8rem)] overflow-y-auto sm:max-h-[calc(100vh-2rem)] lg:max-h-[calc(100vh-4rem)]"
+          className="bg-transparent lg:bg-card rounded-none lg:rounded-3xl shadow-none lg:shadow-lg border-0 lg:border lg:border-border p-0 lg:p-8 max-h-[calc(100dvh-8rem)] overflow-y-auto no-scrollbar sm:max-h-[calc(100vh-2rem)] lg:max-h-[calc(100vh-4rem)]"
         >
           {/* Flame Icon */}
           <motion.div
@@ -202,5 +202,5 @@ export default function FiveDaysStraight() {
         </Button>
       </div>
     </div>
-  );
+  )
 }

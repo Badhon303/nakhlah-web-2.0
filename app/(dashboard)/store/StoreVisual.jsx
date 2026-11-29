@@ -42,9 +42,9 @@ export default function StoreVisual({
   onRetryDates,
 }) {
   return (
-    <main className="container mx-auto max-w-3xl px-4 py-6 lg:max-w-7xl space-y-6">
-      <section className="grid min-h-24 items-end gap-6 lg:grid-cols-[1fr_auto]">
-        <div className="max-w-4xl">
+    <main className="container mx-auto w-full min-w-0 max-w-full space-y-6 px-3 py-6 sm:px-4 lg:max-w-7xl">
+      <section className="grid min-h-24 min-w-0 items-end gap-6 lg:grid-cols-[1fr_auto]">
+        <div className="min-w-0 max-w-4xl">
           <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">
             Your journey to{" "}
             <span className="text-secondary">fluency starts here</span>
@@ -93,14 +93,14 @@ export default function StoreVisual({
         ) : null}
       </section>
 
-      <section className="overflow-hidden rounded-none border-0 bg-transparent shadow-none lg:rounded-3xl lg:border store-accent-border-subtle lg:bg-card lg:shadow-lg">
-        <div className="grid lg:grid-cols-[0.93fr_1.07fr]">
-          <div className="relative overflow-hidden bg-gradient-accent p-7 text-accent-foreground sm:p-9 lg:p-10">
+      <section className="min-w-0 overflow-hidden rounded-none border-0 bg-transparent shadow-none lg:rounded-3xl lg:border store-accent-border-subtle lg:bg-card lg:shadow-lg">
+        <div className="grid min-w-0 lg:grid-cols-[0.93fr_1.07fr]">
+          <div className="relative min-w-0 overflow-hidden bg-gradient-accent p-7 text-accent-foreground sm:p-9 lg:p-10">
             <div className="absolute -right-10 -top-12 h-48 w-48 rounded-full bg-white/[0.06]" />
             <div className="absolute -bottom-16 right-28 h-32 w-32 rounded-full bg-white/[0.06]" />
 
-            <div className="relative">
-              <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl">
+            <div className="relative min-w-0">
+              <h2 className="break-words text-3xl font-extrabold leading-tight sm:text-4xl">
                 Make every learning day count.
               </h2>
               <p className="mt-3 max-w-md text-sm leading-6 text-white/95 dark:text-white/90 sm:text-base">
@@ -116,7 +116,7 @@ export default function StoreVisual({
                     <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white store-accent-text">
                       <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                     </span>
-                    <span className="text-sm font-semibold text-white/95 dark:text-white/90">
+                    <span className="min-w-0 break-words text-sm font-semibold text-white/95 dark:text-white/90">
                       {" "}
                       {feature}
                     </span>
@@ -130,7 +130,7 @@ export default function StoreVisual({
             </div>
           </div>
 
-          <div className="py-5 lg:p-10">
+          <div className="min-w-0 py-5 lg:p-10">
             <div className="mb-6">
               <p className="text-xs font-bold uppercase tracking-[0.16em] store-accent-text">
                 Choose your plan
@@ -139,7 +139,7 @@ export default function StoreVisual({
                 The same premium access, on your schedule.
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 px-4 lg:px-0">
+            <div className="grid min-w-0 gap-4 px-4 sm:grid-cols-2 lg:px-0">
               {isLoadingPlans
                 ? [0, 1].map((index) => (
                     <div
@@ -163,7 +163,7 @@ export default function StoreVisual({
                         key={plan.id}
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className={`relative flex min-h-[19rem] flex-col rounded-2xl border p-5 store-accent-background-soft ${plan.popular ? "store-accent-border shadow-lg" : "border-border"}`}
+                        className={`relative flex min-h-[19rem] min-w-0 flex-col rounded-2xl border p-5 store-accent-background-soft ${plan.popular ? "store-accent-border shadow-lg" : "border-border"}`}
                       >
                         {plan.popular ? (
                           <span className="absolute -top-3 left-5 rounded-full store-accent-button px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
@@ -195,7 +195,7 @@ export default function StoreVisual({
                           ) : null}
                         </div>
                         <div className="my-6 flex items-end gap-1">
-                          <span className="text-4xl font-extrabold text-foreground">
+                          <span className="text-3xl font-extrabold text-foreground sm:text-4xl">
                             {busy ? (
                               <Loader2 className="h-8 w-8 animate-spin" />
                             ) : (
@@ -265,7 +265,7 @@ export default function StoreVisual({
         </div>
       </section>
 
-      <section id="date-packages" className="scroll-mt-24">
+      <section id="date-packages" className="min-w-0 scroll-mt-24">
         <div className="mb-6">
           <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-secondary">
             <DatesIcon size="sm" /> Date packages
@@ -278,7 +278,7 @@ export default function StoreVisual({
             interruption.
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {isLoadingDates ? (
             [0, 1, 2].map((index) => (
               <div
@@ -307,7 +307,7 @@ export default function StoreVisual({
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.08 }}
-                  className={`relative flex min-h-60 flex-col overflow-hidden rounded-2xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md ${pkg.popular ? "border-secondary/55 ring-1 ring-secondary/20" : "border-border"}`}
+                  className={`relative flex min-h-60 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md ${pkg.popular ? "border-secondary/55 ring-1 ring-secondary/20" : "border-border"}`}
                 >
                   {pkg.popular ? (
                     <span className="absolute right-4 top-4 rounded-full bg-secondary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-secondary-foreground">
@@ -341,12 +341,12 @@ export default function StoreVisual({
                   <p className="mt-5 text-sm leading-6 text-muted-foreground">
                     {pkg.description}
                   </p>
-                  <div className="mt-auto flex items-center justify-between gap-4 border-t border-border pt-5">
-                    <div>
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+                    <div className="min-w-0">
                       <p className="text-xs font-medium text-muted-foreground">
                         One-time payment
                       </p>
-                      <p className="text-2xl font-extrabold text-foreground">
+                      <p className="text-xl font-extrabold text-foreground sm:text-2xl">
                         {pkg.price}
                       </p>
                     </div>
@@ -354,7 +354,8 @@ export default function StoreVisual({
                       onClick={() => onDateCheckout(pkg)}
                       disabled={checkoutId !== null}
                       variant="secondary"
-                      className="font-bold hover:bg-secondary/90"
+                      size="sm"
+                      className="shrink-0 font-bold hover:bg-secondary/90 sm:h-12 sm:rounded-xl sm:px-6 sm:py-3 sm:text-base"
                     >
                       {busy ? (
                         <Loader2 className="h-4 w-4 animate-spin" />

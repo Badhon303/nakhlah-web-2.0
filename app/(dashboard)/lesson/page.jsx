@@ -36,8 +36,31 @@ import LessonLoadingView from "./loading/LessonLoadingView"
 
 const LESSON_SESSION_STORAGE_KEY = "activeLessonSessionV1"
 const JOURNEY_REFRESH_FLAG_KEY = "nakhlah:journey-needs-refresh"
+const COMPLETED_FINAL_TASK_STORAGE_KEY = "nakhlah:completed-final-task-v1"
+const FINAL_TASK_POSITION_STORAGE_KEY = "nakhlah:final-task-position-v1"
 const LESSON_SESSION_USER_KEY = "nakhlah:active-lesson-user"
 const LESSON_AUTH_SESSION_KEY = "nakhlah:active-auth-session"
+
+function matchesJourneyPosition(actual, expected) {
+  return ["levelOrder", "unitOrder", "taskOrder"].every((key) => {
+    if (
+      actual?.[key] === null ||
+      actual?.[key] === undefined ||
+      expected?.[key] === null ||
+      expected?.[key] === undefined
+    ) {
+      return false
+    }
+
+    const actualOrder = Number(actual?.[key])
+    const expectedOrder = Number(expected?.[key])
+    return (
+      Number.isFinite(actualOrder) &&
+      Number.isFinite(expectedOrder) &&
+      actualOrder === expectedOrder
+    )
+  })
+}
 
 function buildLessonSessionKey({ lessonId, taskId, isExamLesson }) {
   return [lessonId || "", taskId || "", isExamLesson ? "exam" : "lesson"].join(
@@ -1065,17 +1088,47 @@ export default function LessonPage() {
       sessionStorage.getItem("selectedLessonId")?.trim()
     const token = getSessionToken(session)
     let progressPayload = normalizeLessonRewardPayload(rewardPayload)
+    let completionResponse = rewardPayload
     let shouldInvalidateDailyQuestCache = Boolean(forceDailyQuestRefresh)
 
     if (lessonId && token && !skipLearnerProgress) {
       const progressResult = await makeLearnerProgress(lessonId, token)
       if (progressResult.success && progressResult.data) {
+        completionResponse = progressResult.data
         shouldInvalidateDailyQuestCache = true
         progressPayload = normalizeLessonRewardPayload({
           ...progressResult.data,
           ...(progressPayload || {}),
         })
       }
+    }
+
+    let finalTaskPosition = null
+    try {
+      finalTaskPosition = JSON.parse(
+        sessionStorage.getItem(FINAL_TASK_POSITION_STORAGE_KEY) || "null",
+      )
+    } catch {
+      finalTaskPosition = null
+    }
+
+    const completionPosition = completionResponse?.progression?.from
+    const completedActualJourneyEnd =
+      completionResponse?.completed === true &&
+      completionResponse?.progression?.to === null &&
+      completionPosition &&
+      finalTaskPosition?.userKey === getUserKey(session) &&
+      matchesJourneyPosition(completionPosition, finalTaskPosition)
+
+    if (lessonId && completedActualJourneyEnd) {
+      sessionStorage.setItem(
+        COMPLETED_FINAL_TASK_STORAGE_KEY,
+        JSON.stringify({
+          completed: true,
+          progression: completionResponse.progression,
+          userKey: getUserKey(session),
+        }),
+      )
     }
 
     const accuracyPercentage = Number.isFinite(
@@ -1174,6 +1227,13 @@ export default function LessonPage() {
     const isSkipped = isCorrect === null && isScored
 
     if (isSkipped) {
+      if (currentIndex === totalQuestions - 1) {
+        toast.info(
+          "This is the last question. Answer it to complete the lesson.",
+        )
+        return
+      }
+
       setQuestions((prev) => {
         const nextList = [...prev]
         const skippedQuestion = nextList[currentIndex]

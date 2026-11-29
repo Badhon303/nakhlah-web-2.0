@@ -1,5 +1,7 @@
 import { Circle } from "./Circle"
 import { FreshDateMascot } from "@/components/nakhlah/DateMascot"
+import ConfettiRain from "@/components/nakhlah/ConfettiRain"
+import { DotLottieReact } from "@lottiefiles/dotlottie-react"
 import { motion } from "framer-motion"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useSession } from "@/lib/auth-client"
@@ -153,6 +155,38 @@ function UnitDivider({ label, colorIndex }) {
   )
 }
 
+function JourneyFinishMarker({ isCelebrating }) {
+  const [dotLottie, setDotLottie] = useState(null)
+
+  useEffect(() => {
+    if (!dotLottie) return
+
+    dotLottie.setLoop(isCelebrating)
+    if (isCelebrating) {
+      dotLottie.play()
+    } else {
+      dotLottie.pause()
+    }
+  }, [dotLottie, isCelebrating])
+
+  return (
+    <div
+      role="img"
+      aria-label="Journey finish flag"
+      className="flex h-28 w-28 items-center justify-center"
+    >
+      <DotLottieReact
+        src="/animations/chequered-flag.json"
+        autoplay={false}
+        loop={false}
+        dotLottieRefCallback={setDotLottie}
+        style={{ width: 112, height: 112 }}
+        aria-hidden="true"
+      />
+    </div>
+  )
+}
+
 export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
   const { data: session } = useSession()
   const [currentLevelId, setCurrentLevelId] = useState("")
@@ -162,6 +196,9 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
   const [lessonCountsByTask, setLessonCountsByTask] = useState({})
   const hasScrolledRef = useRef(false)
   const prevLessonsRef = useRef(lessons)
+  const prevJourneyCompleteRef = useRef(false)
+  const finishNodeRef = useRef(null)
+  const [isFinishNodeIntersecting, setIsFinishNodeIntersecting] = useState(false)
 
   useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth)
@@ -291,10 +328,36 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
     return Math.round((completed / total) * 100)
   }, [currentSectionLessons, lessonCountsByTask])
 
+  const journeyTasks = lessons.filter((lesson) => lesson.type !== "trophy")
   const hasCompletedJourney =
     !isLoading &&
-    lessons.length > 0 &&
-    lessons.every((lesson) => lesson.isCompleted)
+    journeyTasks.length > 0 &&
+    journeyTasks.every((lesson) => lesson.isCompleted)
+  const finalJourneyLesson =
+    journeyTasks[journeyTasks.length - 1] || lessons[lessons.length - 1]
+  const hasReachedFinalTask =
+    Boolean(finalJourneyLesson) && !finalJourneyLesson.isLocked
+  const isFinishNodeVisible =
+    hasCompletedJourney &&
+    (typeof IntersectionObserver === "undefined" || isFinishNodeIntersecting)
+
+  useEffect(() => {
+    const node = finishNodeRef.current
+    if (
+      !hasCompletedJourney ||
+      !node ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsFinishNodeIntersecting(entry.isIntersecting),
+      { threshold: 0.4 },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [finalJourneyLesson?.id, hasCompletedJourney])
 
   const getPosition = (index) => {
     const x = PATH_CENTER + Math.sin(index * PATH_FREQUENCY) * PATH_AMPLITUDE
@@ -361,7 +424,8 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
             size: sizes[index % sizes.length],
           }))
 
-    const availableSlots = [...slotCandidates]
+    // Leave the final mascot slot empty so it does not overlap the finish marker.
+    const availableSlots = slotCandidates.slice(0, -1)
     const placementsByAnchor = new Map()
 
     requestedMascots
@@ -407,7 +471,7 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
     if (firstLessonId) {
       const firstSlotMood = requestedMascots[0]?.mood || getMoodForIndex(0)
       const firstCurveMood =
-        allMoods.find((m) => m !== firstSlotMood) || allMoods[0]
+        allMoods.find((mood) => mood !== firstSlotMood) || allMoods[0]
       const firstCurveMascot = {
         anchorLessonId: firstLessonId,
         midpoint: 0.75,
@@ -467,20 +531,28 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
     return () => observers.forEach((o) => o.disconnect())
   }, [levels, isLoading])
 
-  // Reset scroll guard whenever lessons data changes identity
+  // Reset the scroll guard when journey data or completion state changes.
   useEffect(() => {
-    if (prevLessonsRef.current !== lessons) {
+    if (
+      prevLessonsRef.current !== lessons ||
+      prevJourneyCompleteRef.current !== hasCompletedJourney
+    ) {
       hasScrolledRef.current = false
       prevLessonsRef.current = lessons
+      prevJourneyCompleteRef.current = hasCompletedJourney
     }
-  }, [lessons])
+  }, [hasCompletedJourney, lessons])
 
-  // Scroll to current lesson on load / after refresh
+  // Scroll to the finish node after completion, or the current lesson otherwise.
   useEffect(() => {
     if (isLoading || lessons.length === 0) return undefined
     if (hasScrolledRef.current) return undefined
 
     const getTargetEl = () => {
+      if (hasCompletedJourney && finishNodeRef.current) {
+        return finishNodeRef.current
+      }
+
       const currentLesson = lessons.find((l) => l.isCurrent)
       let targetEl = currentLesson
         ? document.getElementById(`node-${currentLesson.apiId}`)
@@ -529,7 +601,7 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
       clearTimeout(t1)
       clearTimeout(t2)
     }
-  }, [lessons, isLoading])
+  }, [hasCompletedJourney, lessons, isLoading])
 
   return (
     <div className="relative lg:max-w-lg mx-auto">
@@ -557,6 +629,8 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
         </div>
       </div>
 
+      {hasCompletedJourney && isFinishNodeVisible ? <ConfettiRain /> : null}
+
       {/* Desktop mask to keep whitespace above sticky header clean */}
       <div className="hidden lg:block sticky top-0 z-[44] h-6 bg-background" />
 
@@ -574,30 +648,6 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
           colorIndex={currentLevel?.colorIndex || 1}
         />
       </div>
-
-      {hasCompletedJourney ? (
-        <div className="mb-8 mt-0 lg:mt-6 flex justify-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.5 }}
-            className="relative overflow-hidden bg-gradient-to-br from-accent/20 via-primary/20 to-accent/10 border-2 border-accent/30 rounded-3xl p-6 w-full max-w-md text-center shadow-lg"
-          >
-            <div className="flex justify-center mb-3">
-              <FreshDateMascot mood="celebrating" size="xl" />
-            </div>
-            <h3 className="text-xl font-black text-foreground mb-2">
-              Congratulations!
-            </h3>
-            <p className="text-sm font-semibold text-muted-foreground mb-1">
-              You have completed the journey.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Keep practicing to maintain your streak and master every lesson.
-            </p>
-          </motion.div>
-        </div>
-      ) : null}
 
       {/* Lessons grouped by level - bottom-to-top: level 1 sits at the visual bottom */}
       <div className="relative flex flex-col-reverse">
@@ -645,6 +695,7 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
                           isCompleted={lesson.isCompleted}
                           isCurrent={lesson.isCurrent}
                           isLocked={lesson.isLocked}
+                          isJourneyFinal={lesson.isJourneyFinal}
                           icon={lesson.icon}
                           type={lesson.type}
                           size="lg"
@@ -705,6 +756,33 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
                     </div>
                   )
                 })}
+
+                {finalJourneyLesson &&
+                levelLessons.some(
+                  (lesson) => lesson.id === finalJourneyLesson.id,
+                ) ? (
+                  <div
+                    id="journey-finish-node"
+                    ref={finishNodeRef}
+                    aria-label="Journey finish node"
+                    className="relative h-28 w-full"
+                  >
+                    <div
+                      className="absolute"
+                      style={{
+                        left: getPosition(lessons.length).left,
+                        top: "50%",
+                        transform: `${getPosition(lessons.length).transform} translateY(-50%)`,
+                      }}
+                    >
+                      <JourneyFinishMarker
+                        isCelebrating={
+                          hasCompletedJourney && isFinishNodeVisible
+                        }
+                      />
+                    </div>
+                  </div>
+                ) : null}
 
                 {levelMascots.map((mascot) => (
                   <div

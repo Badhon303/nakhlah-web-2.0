@@ -1,65 +1,67 @@
-import React, { useState, useEffect } from "react";
-import { Lock } from "@/components/icons/Lock";
-import { Star } from "@/components/icons/Star";
-import { LessonSelectionPopup } from "./LessonSelectionPopup";
+import React, { useState, useEffect } from "react"
+import { Check } from "lucide-react"
+import { Lock } from "@/components/icons/Lock"
+import { Star } from "@/components/icons/Star"
+import { LessonSelectionPopup } from "./LessonSelectionPopup"
 
 // Shared state to ensure only one popup is open at a time
-let activePopupId = null;
-const popupListeners = new Set();
+let activePopupId = null
+const popupListeners = new Set()
 
 function setActivePopup(id) {
-  activePopupId = id;
-  popupListeners.forEach((listener) => listener(id));
+  activePopupId = id
+  popupListeners.forEach((listener) => listener(id))
 }
 
 export function Circle({
   isCompleted,
   isCurrent,
   isLocked,
+  isJourneyFinal = false,
   isGiftOpened = false,
   icon,
   type,
   size = "md",
   nodeId,
 }) {
-  const [showPopup, setShowPopup] = useState(false);
+  const [showPopup, setShowPopup] = useState(false)
 
   useEffect(() => {
     const listener = (activeId) => {
       if (activeId !== nodeId) {
-        setShowPopup(false);
+        setShowPopup(false)
       }
-    };
-    popupListeners.add(listener);
-    return () => popupListeners.delete(listener);
-  }, [nodeId]);
+    }
+    popupListeners.add(listener)
+    return () => popupListeners.delete(listener)
+  }, [nodeId])
 
   const isSpecialType =
-    type === "trophy" || type === "crown" || type === "checkpoint";
-  const isTrophy = type === "trophy";
+    type === "trophy" || type === "crown" || type === "checkpoint"
+  const isTrophy = type === "trophy"
 
   const sizeClasses = {
     sm: "w-12 h-12",
     md: "w-16 h-16",
     lg: "w-20 h-20",
-  };
+  }
 
   const iconSizeClasses = {
     sm: "w-6 h-6",
     md: "w-8 h-8",
     lg: "w-10 h-10",
-  };
+  }
 
   const trophyIconSizeClasses = {
     sm: "w-16 h-16",
     md: "w-20 h-20",
     lg: "w-24 h-24",
-  };
+  }
 
-  const sizeClass = sizeClasses[size] || sizeClasses.md;
-  const iconSizeClass = isTrophy 
-    ? (trophyIconSizeClasses[size] || trophyIconSizeClasses.md)
-    : (iconSizeClasses[size] || iconSizeClasses.md);
+  const sizeClass = sizeClasses[size] || sizeClasses.md
+  const iconSizeClass = isTrophy
+    ? trophyIconSizeClasses[size] || trophyIconSizeClasses.md
+    : iconSizeClasses[size] || iconSizeClasses.md
 
   const getIcon = () => {
     if (isLocked) {
@@ -67,9 +69,13 @@ export function Circle({
         return React.cloneElement(icon, {
           variant: "silver",
           className: `${icon.props.className || ""} ${iconSizeClass}`,
-        });
+        })
       }
-      return <Lock size="lg" variant="silver" />;
+      return <Lock size="lg" variant="silver" />
+    }
+
+    if (isJourneyFinal && isCompleted) {
+      return <Check className={`${iconSizeClass} stroke-[3]`} />
     }
 
     if (
@@ -78,47 +84,47 @@ export function Circle({
       type !== "checkpoint" &&
       type !== "crown"
     ) {
-      return <Star size="lg" />;
+      return <Star size="lg" />
     }
 
     if (icon) {
       return React.cloneElement(icon, {
         className: `${icon.props.className || ""} ${iconSizeClass}`,
-      });
+      })
     }
 
-    return null;
-  };
+    return null
+  }
 
   const getCircleStyles = () => {
     if (isTrophy) {
-      return "";
+      return ""
     }
     if (isLocked) {
-      return "bg-[hsl(var(--node-locked))] border-[hsl(var(--node-locked-border))] pathway-node-shadow-locked";
+      return "bg-[hsl(var(--node-locked))] border-[hsl(var(--node-locked-border))] pathway-node-shadow-locked"
     }
     if (isCurrent) {
-      return "bg-accent border-accent shadow-lg pathway-node-shadow-locked";
+      return "bg-accent border-accent shadow-lg pathway-node-shadow-locked"
     }
-    return "bg-[hsl(var(--node-yellow))] border-[hsl(var(--node-yellow-border))] pathway-node-shadow";
-  };
+    return "bg-[hsl(var(--node-yellow))] border-[hsl(var(--node-yellow-border))] pathway-node-shadow"
+  }
 
-  const canOpen = !isLocked && (isCompleted || isCurrent || isTrophy);
+  const canOpen = !isLocked && (isCompleted || isCurrent || isTrophy)
 
   const handleClick = () => {
     if (canOpen) {
       if (typeof window !== "undefined") {
-        sessionStorage.setItem("lastInteractedNodeId", nodeId);
+        sessionStorage.setItem("lastInteractedNodeId", nodeId)
       }
-      setActivePopup(nodeId);
-      setShowPopup(true);
+      setActivePopup(nodeId)
+      setShowPopup(true)
     }
-  };
+  }
 
   const handleClosePopup = () => {
-    setShowPopup(false);
-    setActivePopup(null);
-  };
+    setShowPopup(false)
+    setActivePopup(null)
+  }
 
   return (
     <>
@@ -140,6 +146,7 @@ export function Circle({
         <LessonSelectionPopup
           taskId={nodeId}
           isCompleted={isCompleted}
+          isJourneyFinal={isJourneyFinal}
           isCurrent={isCurrent}
           isLocked={isLocked}
           isTaskGiftBox={isTrophy}
@@ -149,5 +156,5 @@ export function Circle({
         />
       )}
     </>
-  );
+  )
 }

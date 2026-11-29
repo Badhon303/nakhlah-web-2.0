@@ -84,7 +84,7 @@ export default function SettingsPage({ onBack, onNavigate }) {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="relative mb-6 overflow-hidden rounded-none bg-gradient-accent text-accent-foreground shadow-none lg:rounded-3xl lg:shadow-lg p-6"
+        className="relative mb-4 lg:mb-6 overflow-hidden rounded-none bg-gradient-accent text-accent-foreground shadow-none lg:rounded-3xl lg:shadow-lg p-6"
       >
         <div className="absolute -right-16 -top-20 h-52 w-52 rounded-full bg-[30px] bg-white/10" />
         <div className="relative">
