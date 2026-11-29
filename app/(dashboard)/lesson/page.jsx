@@ -41,6 +41,8 @@ import LessonLoadingView from "./loading/LessonLoadingView";
 
 const LESSON_SESSION_STORAGE_KEY = "activeLessonSessionV1";
 const JOURNEY_REFRESH_FLAG_KEY = "nakhlah:journey-needs-refresh";
+const COMPLETED_FINAL_TASK_STORAGE_KEY = "nakhlah:completed-final-task-v1";
+const FINAL_TASK_POSITION_STORAGE_KEY = "nakhlah:final-task-position-v1";
 const LESSON_SESSION_USER_KEY = "nakhlah:active-lesson-user";
 const LESSON_AUTH_SESSION_KEY = "nakhlah:active-auth-session";
 
@@ -1128,19 +1130,59 @@ export default function LessonPage({ routeLessonId = "" }) {
       routeLessonId.trim() ||
       (storeSelectedLessonId || "").trim() ||
       sessionStorage.getItem("selectedLessonId")?.trim();
+    const selectedNodeId =
+      (storeSelectedNodeId || "").trim() ||
+      sessionStorage.getItem("selectedNodeId")?.trim() ||
+      "";
+    const selectedFinalJourneyLesson =
+      sessionStorage.getItem("selectedLessonIsJourneyFinal") === "true";
     const token = getSessionToken(session);
     let progressPayload = normalizeLessonRewardPayload(rewardPayload);
+    let completionResponse = rewardPayload;
+    let learnerProgressSucceeded = Boolean(skipLearnerProgress && rewardPayload);
     let shouldInvalidateDailyQuestCache = Boolean(forceDailyQuestRefresh);
 
     if (lessonId && token && !skipLearnerProgress) {
       const progressResult = await makeLearnerProgress(lessonId, token);
+      learnerProgressSucceeded = Boolean(progressResult.success);
       if (progressResult.success && progressResult.data) {
+        completionResponse = progressResult.data;
         shouldInvalidateDailyQuestCache = true;
         progressPayload = normalizeLessonRewardPayload({
           ...progressResult.data,
           ...(progressPayload || {}),
         });
       }
+    }
+
+    let finalTaskPosition = null;
+    try {
+      finalTaskPosition = JSON.parse(
+        sessionStorage.getItem(FINAL_TASK_POSITION_STORAGE_KEY) || "null",
+      );
+    } catch {
+      finalTaskPosition = null;
+    }
+    const completionPosition = completionResponse?.progression?.from;
+    const completedActualJourneyEnd =
+      selectedFinalJourneyLesson &&
+      learnerProgressSucceeded &&
+      selectedNodeId &&
+      finalTaskPosition?.userKey === getUserKey(session);
+
+    if (lessonId && completedActualJourneyEnd) {
+      sessionStorage.setItem(
+        COMPLETED_FINAL_TASK_STORAGE_KEY,
+        JSON.stringify({
+          completed: true,
+          taskId: selectedNodeId,
+          progression: completionResponse?.progression || {
+            from: completionPosition || finalTaskPosition,
+            to: null,
+          },
+          userKey: getUserKey(session),
+        }),
+      );
     }
 
     const accuracyPercentage = Number.isFinite(
