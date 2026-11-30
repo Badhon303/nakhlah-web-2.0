@@ -47,7 +47,7 @@ const ASSET_CONFIG = {
     src: "https://res.cloudinary.com/dqdeoobeb/image/upload/v1782284437/desert-birds_qcpi2s.png",
     width: 500,
   },
-  camel: { src: "/animations/Camel.json", width: null },
+  camel: { src: "/animations/Camel.lottie", width: null },
   alFaisaliahTower: {
     src: "https://res.cloudinary.com/dqdeoobeb/image/upload/v1782893620/All-Faisaliah_v1_rbsyaq.png",
     width: 600,
@@ -922,7 +922,7 @@ function UnitAssets({ theme }) {
           className="absolute bottom-12 left-[85%] md:left-[73%] -translate-x-1/2 w-48 md:w-56 lg:w-60 h-48 md:h-56 lg:h-60 opacity-90"
         >
           <DotLottieReact
-            src="/animations/Camel.json"
+            src="/animations/Camel.lottie"
             loop
             autoplay
             style={{ width: "100%", height: "100%" }}
