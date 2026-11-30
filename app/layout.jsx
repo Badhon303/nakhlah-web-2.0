@@ -33,7 +33,7 @@ export default function RootLayout({ children }) {
       <head>
         <link
           rel="preload"
-          href="/animations/chequered-flag.json"
+          href="/animations/chequered-flag.lottie"
           as="fetch"
           crossOrigin="anonymous"
         />

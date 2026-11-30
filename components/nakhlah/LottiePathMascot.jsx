@@ -28,7 +28,7 @@ const SIZE_MAP = {
 };
 
 const ANIMATION_SRCS = [
-  "/animations/Camel.json",
+  "/animations/Camel.lottie",
   "/animations/teapot and cup.json",
   "https://lottie.host/9dad0b61-3e8b-4c04-b43d-fd3c329c82fb/qb8JRdu0sJ.lottie",
 ];

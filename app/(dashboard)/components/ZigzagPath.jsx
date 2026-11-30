@@ -32,18 +32,34 @@ function findNewlyUnlockedGift(lessons) {
   return null;
 }
 
-function JourneyFinishMarker({ animationData, isCelebrating }) {
+function JourneyFinishMarker({ isCelebrating }) {
   const [dotLottie, setDotLottie] = useState(null);
 
   useEffect(() => {
     if (!dotLottie) return;
 
-    dotLottie.setLoop(isCelebrating);
-    if (isCelebrating) {
-      dotLottie.play();
-    } else {
+    const syncPlayback = () => {
+      if (isCelebrating) {
+        dotLottie.setLoop(true);
+        dotLottie.setFrame(0);
+        dotLottie.play();
+        return;
+      }
+
+      dotLottie.setLoop(false);
       dotLottie.pause();
-    }
+
+      // Frame 50 is in the visible flag portion of the animation. Hold it as
+      // the still finish marker until the journey is complete.
+      dotLottie.setFrame(50);
+    };
+
+    dotLottie.addEventListener("load", syncPlayback);
+    syncPlayback();
+
+    return () => {
+      dotLottie.removeEventListener("load", syncPlayback);
+    };
   }, [dotLottie, isCelebrating]);
 
   return (
@@ -52,22 +68,20 @@ function JourneyFinishMarker({ animationData, isCelebrating }) {
       aria-label="Journey finish flag"
       className="flex h-28 w-28 items-center justify-center"
     >
-      {animationData ? (
-        <DotLottieReact
-          data={animationData}
-          autoplay={false}
-          loop={false}
-          dotLottieRefCallback={setDotLottie}
-          style={{ width: 112, height: 112 }}
-          aria-hidden="true"
-        />
-      ) : null}
+      <DotLottieReact
+        src="/animations/chequered-flag.lottie"
+        animationId="main"
+        autoplay={false}
+        loop={false}
+        dotLottieRefCallback={setDotLottie}
+        style={{ width: 112, height: 112 }}
+        aria-hidden="true"
+      />
     </div>
   );
 }
 
 export function ZigzagPath({ lessons, levels, isLoading = false }) {
-  const [finishAnimationData, setFinishAnimationData] = useState(null);
   const [currentLevelId, setCurrentLevelId] = useState("");
   const hasScrolledRef = useRef(false);
   const prevLessonsRef = useRef(lessons);
@@ -80,28 +94,6 @@ export function ZigzagPath({ lessons, levels, isLoading = false }) {
   const heldScrollRef = useRef(null);
   const finishNodeRef = useRef(null);
   const [isFinishNodeIntersecting, setIsFinishNodeIntersecting] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch("/animations/chequered-flag.json")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Failed to preload the journey finish animation");
-        }
-        return response.json();
-      })
-      .then((animationData) => {
-        if (!cancelled) setFinishAnimationData(animationData);
-      })
-      .catch((error) => {
-        console.error("Journey finish animation preload failed:", error);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const currentLevel = levels.find((l) => l.id === currentLevelId);
 
@@ -491,7 +483,6 @@ export function ZigzagPath({ lessons, levels, isLoading = false }) {
                       }}
                     >
                       <JourneyFinishMarker
-                        animationData={finishAnimationData}
                         isCelebrating={isJourneyComplete && isFinishNodeVisible}
                       />
                     </div>
