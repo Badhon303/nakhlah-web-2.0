@@ -3,14 +3,20 @@ import { FreshDateMascot } from "@/components/nakhlah/DateMascot"
 import ConfettiRain from "@/components/nakhlah/ConfettiRain"
 import { DotLottieReact } from "@lottiefiles/dotlottie-react"
 import { motion } from "framer-motion"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useSession } from "@/lib/auth-client"
 import { getSessionToken, isSessionValid } from "@/lib/authUtils"
 import { fetchTaskLessons } from "@/services/api"
+import {
+  applyJourneyScroll,
+  takeRememberedJourneyScroll,
+} from "@/lib/journeyScroll"
 
 const PATH_CENTER = 50
 const PATH_AMPLITUDE = 25
 const PATH_FREQUENCY = 0.8
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect
 const LESSON_ROW_HEIGHT = 112
 const MASCOT_VERTICAL_OFFSET = -180
 const MASCOT_SIDE_POSITIONS = {
@@ -161,11 +167,26 @@ function JourneyFinishMarker({ isCelebrating }) {
   useEffect(() => {
     if (!dotLottie) return
 
-    dotLottie.setLoop(isCelebrating)
-    if (isCelebrating) {
-      dotLottie.play()
-    } else {
+    const syncPlayback = () => {
+      if (isCelebrating) {
+        dotLottie.setLoop(true)
+        dotLottie.setFrame(0)
+        dotLottie.play()
+        return
+      }
+
+      dotLottie.setLoop(false)
       dotLottie.pause()
+
+      // Hold on a visible flag frame until the journey is complete.
+      dotLottie.setFrame(50)
+    }
+
+    dotLottie.addEventListener("load", syncPlayback)
+    syncPlayback()
+
+    return () => {
+      dotLottie.removeEventListener("load", syncPlayback)
     }
   }, [dotLottie, isCelebrating])
 
@@ -176,7 +197,8 @@ function JourneyFinishMarker({ isCelebrating }) {
       className="flex h-28 w-28 items-center justify-center"
     >
       <DotLottieReact
-        src="/animations/chequered-flag.json"
+        src="/animations/chequered-flag.lottie"
+        animationId="main"
         autoplay={false}
         loop={false}
         dotLottieRefCallback={setDotLottie}
@@ -187,7 +209,13 @@ function JourneyFinishMarker({ isCelebrating }) {
   )
 }
 
-export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
+export function ZigzagPath({
+  lessons,
+  levels,
+  mascots,
+  hasConfirmedJourneyCompletion = false,
+  isLoading = false,
+}) {
   const { data: session } = useSession()
   const [currentLevelId, setCurrentLevelId] = useState("")
   const [windowWidth, setWindowWidth] = useState(
@@ -198,7 +226,8 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
   const prevLessonsRef = useRef(lessons)
   const prevJourneyCompleteRef = useRef(false)
   const finishNodeRef = useRef(null)
-  const [isFinishNodeIntersecting, setIsFinishNodeIntersecting] = useState(false)
+  const [isFinishNodeIntersecting, setIsFinishNodeIntersecting] =
+    useState(false)
 
   useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth)
@@ -331,6 +360,7 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
   const journeyTasks = lessons.filter((lesson) => lesson.type !== "trophy")
   const hasCompletedJourney =
     !isLoading &&
+    hasConfirmedJourneyCompletion &&
     journeyTasks.length > 0 &&
     journeyTasks.every((lesson) => lesson.isCompleted)
   const finalJourneyLesson =
@@ -531,8 +561,15 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
     return () => observers.forEach((o) => o.disconnect())
   }, [levels, isLoading])
 
+  // Restore the position saved when a lesson was opened before the browser
+  // paints the path at its default top position.
+  useIsomorphicLayoutEffect(() => {
+    const savedScroll = takeRememberedJourneyScroll()
+    if (savedScroll) applyJourneyScroll(savedScroll)
+  }, [])
+
   // Reset the scroll guard when journey data or completion state changes.
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (
       prevLessonsRef.current !== lessons ||
       prevJourneyCompleteRef.current !== hasCompletedJourney
@@ -544,8 +581,11 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
   }, [hasCompletedJourney, lessons])
 
   // Scroll to the finish node after completion, or the current lesson otherwise.
-  useEffect(() => {
-    if (isLoading || lessons.length === 0) return undefined
+  useIsomorphicLayoutEffect(() => {
+    // Keep the restored position while the store refreshes its cached data.
+    // Only choose a lesson target after the new journey state is ready.
+    if (isLoading) return undefined
+    if (lessons.length === 0) return undefined
     if (hasScrolledRef.current) return undefined
 
     const getTargetEl = () => {
@@ -575,32 +615,12 @@ export function ZigzagPath({ lessons, levels, mascots, isLoading = false }) {
       return targetEl
     }
 
-    const doScroll = () => {
-      const targetEl = getTargetEl()
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: "instant", block: "center" })
-        hasScrolledRef.current = true
-        return true
-      }
-      return false
-    }
+    const targetEl = getTargetEl()
+    if (!targetEl) return undefined
 
-    let t1, t2
-    const raf = requestAnimationFrame(() => {
-      if (!doScroll()) {
-        t1 = setTimeout(() => {
-          if (!doScroll()) {
-            t2 = setTimeout(doScroll, 500)
-          }
-        }, 400)
-      }
-    })
-
-    return () => {
-      cancelAnimationFrame(raf)
-      clearTimeout(t1)
-      clearTimeout(t2)
-    }
+    targetEl.scrollIntoView({ behavior: "instant", block: "center" })
+    hasScrolledRef.current = true
+    return undefined
   }, [hasCompletedJourney, lessons, isLoading])
 
   return (

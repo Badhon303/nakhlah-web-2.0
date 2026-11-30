@@ -410,6 +410,7 @@ export default function LessonPage() {
   const [loadError, setLoadError] = useState("")
 
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [openPronunciation, setOpenPronunciation] = useState(null)
   const [showExitDialog, setShowExitDialog] = useState(false)
   const [showPalmRefillPrompt, setShowPalmRefillPrompt] = useState(false)
   const [isCorrect, setIsCorrect] = useState(null)
@@ -1349,7 +1350,7 @@ export default function LessonPage() {
     clearPersistedLessonSession()
     clearLessonSelection()
     setShowExitDialog(false)
-    router.push("/")
+    router.push("/", { scroll: false })
   }
 
   const handleCheckAnswer = async () => {
@@ -1563,7 +1564,7 @@ export default function LessonPage() {
           </div>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <button
-              onClick={() => router.push("/")}
+              onClick={() => router.push("/", { scroll: false })}
               className="px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold"
             >
               Back to Home
@@ -1763,6 +1764,21 @@ export default function LessonPage() {
                                   <ArabicTooltip
                                     text={word}
                                     pronunciation={pronunciation}
+                                    isOpen={
+                                      openPronunciation?.questionIndex ===
+                                        currentIndex &&
+                                      openPronunciation?.wordIndex === index
+                                    }
+                                    onOpenChange={(isOpen) =>
+                                      setOpenPronunciation(
+                                        isOpen
+                                          ? {
+                                              questionIndex: currentIndex,
+                                              wordIndex: index,
+                                            }
+                                          : null,
+                                      )
+                                    }
                                   />
                                   {isLast ? "" : " "}
                                 </span>
@@ -2181,10 +2197,10 @@ export default function LessonPage() {
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                  <div className="w-full">
-                    <div className="bg-card border border-border rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col overflow-hidden">
-                      <div className="space-y-2.5 sm:space-y-4 pr-1">
+                <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4">
+                  <div className="w-full min-w-0">
+                    <div className="bg-card border border-border rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col">
+                      <div className="min-w-0 space-y-2.5 sm:space-y-4">
                         {leftState.map((item, index) => {
                           const isSelected = selectedLeft?.id === item.id
                           const isMatched = item.matched
@@ -2210,7 +2226,7 @@ export default function LessonPage() {
                                       : "border-border bg-card text-foreground hover:border-accent hover:shadow-sm sm:hover:shadow-md"
                               }`}
                             >
-                              <span className="text-base sm:text-lg md:text-xl font-bold text-center leading-tight">
+                              <span className="break-words whitespace-normal text-base sm:text-lg md:text-xl font-bold text-center leading-tight">
                                 {item.text}
                               </span>
                             </motion.button>
@@ -2220,9 +2236,9 @@ export default function LessonPage() {
                     </div>
                   </div>
 
-                  <div className="w-full">
-                    <div className="bg-card border border-border rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col overflow-hidden">
-                      <div className="space-y-2.5 sm:space-y-4 pr-1">
+                  <div className="w-full min-w-0">
+                    <div className="bg-card border border-border rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col">
+                      <div className="min-w-0 space-y-2.5 sm:space-y-4">
                         {rightState.map((item, index) => {
                           const isSelected = selectedRight?.id === item.id
                           const isMatched = item.matched
@@ -2248,7 +2264,7 @@ export default function LessonPage() {
                                       : "border-border bg-card text-foreground hover:border-accent hover:shadow-sm sm:hover:shadow-md"
                               }`}
                             >
-                              <span className="text-sm sm:text-base md:text-lg font-bold text-center leading-tight line-clamp-2">
+                              <span className="break-words whitespace-normal text-sm sm:text-base md:text-lg font-bold text-center leading-tight">
                                 {item.text}
                               </span>
                             </motion.button>

@@ -41,7 +41,7 @@ export default function FiveDaysStraight() {
   const trackedCompletedDays = recentDays.filter((day) => day.completed).length
 
   const handleContinue = () => {
-    router.push("/")
+    router.push("/", { scroll: false })
   }
 
   return (

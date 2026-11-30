@@ -18,6 +18,7 @@ import {
 import { useSession } from "@/lib/auth-client"
 import { getSessionToken, isSessionValid } from "@/lib/authUtils"
 import { hasOpenedGiftBox } from "@/lib/gamification"
+import { rememberJourneyScroll } from "@/lib/journeyScroll"
 import { useDailyQuestStore } from "@/stores/useDailyQuestStore"
 import { useLessonStore } from "@/stores/useLessonStore"
 import Image from "next/image"
@@ -165,6 +166,7 @@ export function LessonSelectionPopup({
       isExam: Boolean(lesson.isExam),
     })
 
+    rememberJourneyScroll()
     router.push("/lesson")
     onClose()
   }

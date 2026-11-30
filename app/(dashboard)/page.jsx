@@ -28,6 +28,21 @@ const toOrder = (value) => {
   return Number.isFinite(numeric) ? numeric : Number.NaN
 }
 
+const matchesJourneyPosition = (left, right) =>
+  ["levelOrder", "unitOrder", "taskOrder"].every((key) => {
+    const leftValue = Number(left?.[key])
+    const rightValue = Number(right?.[key])
+    return (
+      left?.[key] !== null &&
+      left?.[key] !== undefined &&
+      right?.[key] !== null &&
+      right?.[key] !== undefined &&
+      Number.isFinite(leftValue) &&
+      Number.isFinite(rightValue) &&
+      leftValue === rightValue
+    )
+  })
+
 const buildJourneyView = (
   journey,
   currentProgress,
@@ -340,6 +355,10 @@ export default function LearnPage() {
     }
   }, [completedFinalTaskPosition, journeyData, profileData])
 
+  const hasConfirmedJourneyCompletion =
+    Boolean(completedFinalTaskPosition) &&
+    matchesJourneyPosition(completedFinalTaskPosition, finalTaskPosition)
+
   useEffect(() => {
     if (typeof window === "undefined") return
 
@@ -379,6 +398,7 @@ export default function LearnPage() {
                 lessons={lessons}
                 levels={levels}
                 mascots={mascots}
+                hasConfirmedJourneyCompletion={hasConfirmedJourneyCompletion}
                 isLoading={isLoading}
               />
             )}

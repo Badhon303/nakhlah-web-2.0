@@ -18,7 +18,7 @@ export default function LeavingDialog({ onCancel, onLeave }) {
       return
     }
 
-    router.push("/")
+    router.push("/", { scroll: false })
   }
 
   return (
