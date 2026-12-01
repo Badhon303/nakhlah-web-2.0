@@ -18,6 +18,17 @@ import { useJourneyStore } from "@/stores/useJourneyStore";
 import { useProfileStore } from "@/stores/useProfileStore";
 
 const JOURNEY_REFRESH_FLAG_KEY = "nakhlah:journey-needs-refresh";
+const COMPLETED_FINAL_TASK_STORAGE_KEY = "nakhlah:completed-final-task-v1";
+const FINAL_TASK_POSITION_STORAGE_KEY = "nakhlah:final-task-position-v1";
+
+const matchesOrder = (left, right) =>
+  left !== null &&
+  left !== undefined &&
+  right !== null &&
+  right !== undefined &&
+  Number.isFinite(Number(left)) &&
+  Number.isFinite(Number(right)) &&
+  Number(left) === Number(right);
 
 const sortByOrder = (items, key) =>
   [...(items || [])].sort((a, b) => (a?.[key] || 0) - (b?.[key] || 0));
@@ -27,13 +38,51 @@ const toOrder = (value) => {
   return Number.isFinite(numeric) ? numeric : Number.NaN;
 };
 
-const buildJourneyView = (journey, currentProgress, profileData) => {
+const buildJourneyView = (
+  journey,
+  currentProgress,
+  profileData,
+  completedFinalTaskPosition,
+) => {
   const sections = [];
   const nodes = [];
   const levelOrder = toOrder(currentProgress?.levelOrder);
   const unitOrder = toOrder(currentProgress?.unitOrder);
   const taskOrder = toOrder(currentProgress?.taskOrder);
   const sortedLevels = sortByOrder(journey?.levels, "levelOrder");
+  const orderedTaskEntries = sortedLevels.flatMap((level) =>
+    sortByOrder(level?.units, "unitOrder").flatMap((unit) =>
+      sortByOrder(unit?.tasks, "taskOrder").map((task) => ({ level, unit, task })),
+    ),
+  );
+  const finalActualTaskEntry = orderedTaskEntries
+    .filter(({ task }) => !task?.giftBox)
+    .slice(-1)[0];
+  const finalActualTask = finalActualTaskEntry?.task;
+  const finalTaskPosition = finalActualTaskEntry
+    ? {
+        levelOrder: finalActualTaskEntry.level?.levelOrder,
+        unitOrder: finalActualTaskEntry.unit?.unitOrder,
+        taskOrder: finalActualTask?.taskOrder,
+        taskId: finalActualTask?.id,
+      }
+    : null;
+  const hasServerConfirmedFinalCompletion =
+    Boolean(finalActualTaskEntry && completedFinalTaskPosition) &&
+    (String(completedFinalTaskPosition?.taskId || "") ===
+      String(finalActualTask?.id || "") ||
+      (matchesOrder(
+        completedFinalTaskPosition?.levelOrder,
+        finalTaskPosition?.levelOrder,
+      ) &&
+        matchesOrder(
+          completedFinalTaskPosition?.unitOrder,
+          finalTaskPosition?.unitOrder,
+        ) &&
+        matchesOrder(
+          completedFinalTaskPosition?.taskOrder,
+          finalTaskPosition?.taskOrder,
+        )));
   const hasExplicitProgress =
     Number.isFinite(unitOrder) && Number.isFinite(taskOrder);
 
@@ -81,6 +130,8 @@ const buildJourneyView = (journey, currentProgress, profileData) => {
         const hasTaskProgress = lastActiveIndex >= 0;
         const taskOrderValue = toOrder(task.taskOrder);
         const isGiftBox = Boolean(task?.giftBox);
+        const isJourneyFinalTask =
+          !isGiftBox && String(task.id) === String(finalActualTask?.id || "");
         const isEarlierTaskInCurrentUnit =
           hasExplicitProgress &&
           isCurrentUnit &&
@@ -115,13 +166,19 @@ const buildJourneyView = (journey, currentProgress, profileData) => {
           isCompleted = true;
         }
 
-        const isLocked =
+        let isLocked =
           unitLocked ||
           (!task?.inProgressOrCompleted && !isCurrent && !isCompleted);
 
         if (unitLocked) {
           isCurrent = false;
           isCompleted = false;
+        }
+
+        if (hasServerConfirmedFinalCompletion && isJourneyFinalTask) {
+          isCompleted = true;
+          isCurrent = false;
+          isLocked = false;
         }
 
         const type = isGiftBox ? "trophy" : "lesson";
@@ -136,6 +193,7 @@ const buildJourneyView = (journey, currentProgress, profileData) => {
           isCurrent,
           isLocked,
           isGiftOpened,
+          isJourneyFinal: isJourneyFinalTask,
           icon: isGiftBox ? <Trophy size="xl" /> : null,
           level: unit.unitOrder,
           sectionId,
@@ -144,13 +202,15 @@ const buildJourneyView = (journey, currentProgress, profileData) => {
     });
   });
 
-  return { sections, nodes };
+  return { sections, nodes, finalTaskPosition };
 };
 
 export default function LearnPage() {
   const [loadError, setLoadError] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { data: session, status } = useSession();
+  const [completedFinalTaskPosition, setCompletedFinalTaskPosition] =
+    useState(null);
   const journeyData = useJourneyStore((state) => state.journeyData);
   const isJourneyLoading = useJourneyStore((state) => state.isLoading);
   const fetchJourney = useJourneyStore((state) => state.fetchJourneyStructure);
@@ -161,6 +221,41 @@ export default function LearnPage() {
   const fetchProfile = useProfileStore((state) => state.fetchMyProfile);
   const invalidateProfile = useProfileStore((state) => state.invalidate);
   const clearProfile = useProfileStore((state) => state.clear);
+  const userKey = getUserKey(session);
+
+  useEffect(() => {
+    if (status === "loading" || typeof window === "undefined") return;
+    const storedCompletion = sessionStorage.getItem(
+      COMPLETED_FINAL_TASK_STORAGE_KEY,
+    );
+    if (!storedCompletion) {
+      setCompletedFinalTaskPosition(null);
+      return;
+    }
+    try {
+      const completion = JSON.parse(storedCompletion);
+      if (
+        isSessionValid(session) &&
+        completion?.completed === true &&
+        completion?.userKey === getUserKey(session) &&
+        (completion?.taskId ||
+          (completion?.progression?.to === null &&
+            completion?.progression?.from))
+      ) {
+        setCompletedFinalTaskPosition(
+          completion.taskId
+            ? { taskId: completion.taskId }
+            : completion.progression.from,
+        );
+      } else {
+        sessionStorage.removeItem(COMPLETED_FINAL_TASK_STORAGE_KEY);
+        setCompletedFinalTaskPosition(null);
+      }
+    } catch {
+      sessionStorage.removeItem(COMPLETED_FINAL_TASK_STORAGE_KEY);
+      setCompletedFinalTaskPosition(null);
+    }
+  }, [session, status]);
 
   const loadJourney = useCallback(
     async (forceRefresh = false) => {
@@ -237,14 +332,27 @@ export default function LearnPage() {
     };
   }, [invalidateJourney, invalidateProfile, loadJourney]);
 
-  const { levels, lessons } = useMemo(() => {
-    const { sections, nodes } = buildJourneyView(
+  const { levels, lessons, finalTaskPosition } = useMemo(() => {
+    const { sections, nodes, finalTaskPosition } = buildJourneyView(
       journeyData || {},
       profileData?.currentProgress || null,
       profileData,
+      completedFinalTaskPosition,
     );
-    return { levels: sections, lessons: nodes };
-  }, [journeyData, profileData]);
+    return { levels: sections, lessons: nodes, finalTaskPosition };
+  }, [journeyData, profileData, completedFinalTaskPosition]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (isSessionValid(session) && finalTaskPosition) {
+      sessionStorage.setItem(
+        FINAL_TASK_POSITION_STORAGE_KEY,
+        JSON.stringify({ ...finalTaskPosition, userKey }),
+      );
+    } else if (status === "unauthenticated") {
+      sessionStorage.removeItem(FINAL_TASK_POSITION_STORAGE_KEY);
+    }
+  }, [finalTaskPosition, session, status, userKey]);
 
   const isLoading =
     status === "loading" ||

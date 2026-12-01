@@ -52,6 +52,7 @@ const getOrderedJourneyTasks = (journeyData) => {
 export function LessonSelectionPopup({
   taskId,
   isCompleted,
+  isJourneyFinal = false,
   isCurrent,
   isLocked,
   isTaskGiftBox,
@@ -114,9 +115,14 @@ export function LessonSelectionPopup({
 
         const docs = Array.isArray(result.data?.docs) ? result.data.docs : [];
         const sortedLessons = sortByOrder(docs, "lessonOrder");
+        const finalLessonId = sortedLessons[sortedLessons.length - 1]?.id;
 
         const normalized = sortedLessons.map((lesson) => {
           const status = lesson?.status;
+          const isCompletedJourneyEndLesson =
+            isJourneyFinal &&
+            isCompleted &&
+            String(lesson.id) === String(finalLessonId);
 
           return {
             id: lesson.id,
@@ -124,9 +130,9 @@ export function LessonSelectionPopup({
             status,
             isExam: Boolean(lesson.isExam),
             isGiftBox: Boolean(isTaskGiftBox),
-            isCompleted: status === "completed",
-            isCurrent: status === "inProgress",
-            isLocked: status === "locked",
+            isCompleted: status === "completed" || isCompletedJourneyEndLesson,
+            isCurrent: status === "inProgress" && !isCompletedJourneyEndLesson,
+            isLocked: status === "locked" && !isCompletedJourneyEndLesson,
           };
         });
 
@@ -139,7 +145,7 @@ export function LessonSelectionPopup({
     };
 
     loadLessons();
-  }, [open, session, status, taskId, isTaskGiftBox]);
+  }, [open, session, status, taskId, isTaskGiftBox, isJourneyFinal, isCompleted]);
 
   // ... keeping the rest the same up to the return
   const footerText = isLocked
@@ -160,6 +166,13 @@ export function LessonSelectionPopup({
       lesson.isExam ? "true" : "false",
     );
     sessionStorage.setItem("selectedLessonStatus", lesson.status || "");
+    const finalLessonId = lessons[lessons.length - 1]?.id;
+    sessionStorage.setItem(
+      "selectedLessonIsJourneyFinal",
+      isJourneyFinal && String(lesson.id) === String(finalLessonId)
+        ? "true"
+        : "false",
+    );
 
     setSelectedLesson({
       lessonId: lesson.id,
