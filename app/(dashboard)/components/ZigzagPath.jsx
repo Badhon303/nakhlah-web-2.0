@@ -223,6 +223,7 @@ export function ZigzagPath({
   )
   const [lessonCountsByTask, setLessonCountsByTask] = useState({})
   const hasScrolledRef = useRef(false)
+  const restoredJourneyScrollRef = useRef(false)
   const prevLessonsRef = useRef(lessons)
   const prevJourneyCompleteRef = useRef(false)
   const finishNodeRef = useRef(null)
@@ -565,7 +566,11 @@ export function ZigzagPath({
   // paints the path at its default top position.
   useIsomorphicLayoutEffect(() => {
     const savedScroll = takeRememberedJourneyScroll()
-    if (savedScroll) applyJourneyScroll(savedScroll)
+    if (savedScroll) {
+      applyJourneyScroll(savedScroll)
+      restoredJourneyScrollRef.current = true
+      hasScrolledRef.current = true
+    }
   }, [])
 
   // Reset the scroll guard when journey data or completion state changes.
@@ -618,9 +623,16 @@ export function ZigzagPath({
     const targetEl = getTargetEl()
     if (!targetEl) return undefined
 
-    targetEl.scrollIntoView({ behavior: "instant", block: "center" })
-    hasScrolledRef.current = true
-    return undefined
+    // Next.js and the browser may restore the previous route's scroll after
+    // layout effects run. Apply the journey target on the next frame so the
+    // home page consistently opens at the active lesson (or the start node).
+    const frame = window.requestAnimationFrame(() => {
+      if (restoredJourneyScrollRef.current) return
+      targetEl.scrollIntoView({ behavior: "instant", block: "center" })
+      hasScrolledRef.current = true
+    })
+
+    return () => window.cancelAnimationFrame(frame)
   }, [hasCompletedJourney, lessons, isLoading])
 
   return (
