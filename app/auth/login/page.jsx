@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
+import { FaApple } from "react-icons/fa";
 import { signIn, useSession } from "@/lib/auth-client";
 import { isSessionValid } from "@/lib/authUtils";
 import LogoAnimation from "@/components/icons/Logo";
@@ -25,7 +26,8 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [isCredentialsLoading, setIsCredentialsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const isLoading = isCredentialsLoading || isGoogleLoading;
+  const [isAppleLoading, setIsAppleLoading] = useState(false);
+  const isLoading = isCredentialsLoading || isGoogleLoading || isAppleLoading;
 
   // If a valid session already exists, never paint the sign-in form.
   // This prevents flashing the form before redirecting.
@@ -56,6 +58,32 @@ export default function Login() {
       toast.error(error.message || "Google sign-in failed");
     } finally {
       setIsGoogleLoading(false);
+    }
+  };
+
+  const handleAppleLogin = async (event) => {
+    event?.preventDefault();
+    event?.stopPropagation();
+
+    if (isLoading) return;
+
+    clearProfile();
+    setIsAppleLoading(true);
+
+    try {
+      const result = await signIn("apple", {
+        callbackUrl: "/auth/social-redirect",
+      });
+      if (!result?.ok) {
+        toast.error(result?.error || "Apple sign-in failed");
+        return;
+      }
+      router.push("/auth/social-redirect");
+    } catch (error) {
+      console.error("Apple login error:", error);
+      toast.error(error.message || "Apple sign-in failed");
+    } finally {
+      setIsAppleLoading(false);
     }
   };
 
@@ -259,6 +287,17 @@ export default function Login() {
                   />
                 </svg>
                 Continue with Google
+              </Button>
+
+              <Button
+                type="button"
+                onClick={handleAppleLogin}
+                onMouseDown={(event) => event.stopPropagation()}
+                disabled={isLoading}
+                className="w-full h-12 bg-black hover:bg-black/90 text-white font-semibold rounded-xl"
+              >
+                <FaApple aria-hidden="true" className="w-5 h-5 mr-2" />
+                {isAppleLoading ? "Signing in with Apple..." : "Continue with Apple"}
               </Button>
 
               <p className="text-center text-sm text-muted-foreground">

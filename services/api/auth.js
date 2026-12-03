@@ -111,6 +111,33 @@ export async function logoutUser(token) {
     }
 }
 
+export async function deleteMyAccount(token) {
+    try {
+        const { response } = await fetchWithAuthRetry("/api/user-profile/me", {
+            method: "DELETE",
+            token,
+            headers: { "Content-Type": "application/json" },
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(toErrorMessage(data, "Failed to delete account"));
+        }
+
+        return {
+            success: true,
+            message: data?.message || "Account deleted successfully",
+        };
+    } catch (error) {
+        console.error("Delete account API error:", error);
+        return {
+            success: false,
+            error: error.message || "Failed to delete account",
+        };
+    }
+}
+
 async function fetchWithAuthRetry(path, { method = "GET", token, headers = {}, body } = {}) {
     const endpoint = withApiUrl(path);
 

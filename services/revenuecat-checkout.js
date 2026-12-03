@@ -21,24 +21,30 @@ import {
 const DATE_PACKAGE_REVENUECAT_IDS = {
     "date-package-1": {
         packageId: "date-package-1",
-        productId: "date_package_1",
+        productIds: ["date_package_1", "com.nakhlah.dates.500"],
         dateAmount: 500,
     },
     "date-package-2": {
         packageId: "date-package-2",
-        productId: "date_package_2",
+        productIds: ["date_package_2", "com.nakhlah.dates.1000"],
         dateAmount: 1000,
     },
     "date-package-3": {
         packageId: "date-package-3",
-        productId: "date_package_3",
+        productIds: ["date_package_3", "com.nakhlah.dates.2500"],
         dateAmount: 2500,
     },
 };
 
 const SUBSCRIPTION_REVENUECAT_IDS = {
-    month: { packageId: "$rc_monthly", productId: "monthly" },
-    year: { packageId: "$rc_annual", productId: "yearly" },
+    month: {
+        packageId: "$rc_monthly",
+        productIds: ["monthly", "com.nakhlah.premium.monthly"],
+    },
+    year: {
+        packageId: "$rc_annual",
+        productIds: ["yearly", "com.nakhlah.premium.yearly"],
+    },
 };
 
 function readIdentifierHints(item) {
@@ -46,6 +52,7 @@ function readIdentifierHints(item) {
     const configuredHints = {
         packageId: raw.rcPackageId || raw.revenueCatPackageId || null,
         productId: raw.rcProductId || raw.revenueCatProductId || null,
+        productIds: null,
     };
     const knownDateHints = DATE_PACKAGE_REVENUECAT_IDS[raw.id || item?.id];
     const knownSubscriptionHints = SUBSCRIPTION_REVENUECAT_IDS[
@@ -56,6 +63,10 @@ function readIdentifierHints(item) {
     return {
         packageId: configuredHints.packageId || knownHints?.packageId || null,
         productId: configuredHints.productId || knownHints?.productId || null,
+        productIds: [
+            configuredHints.productId,
+            ...(knownHints?.productIds || []),
+        ].filter(Boolean),
     };
 }
 
@@ -63,8 +74,9 @@ function matchByHints(packages, hints) {
     // The product id identifies the actual Play/App Store SKU being purchased.
     // Prefer it over the RevenueCat package identifier, which can be configured
     // with a misleading label while pointing at a different store product.
-    if (hints.productId) {
-        const byProduct = packages.find((p) => p.productId === hints.productId);
+    const productIds = hints.productIds || (hints.productId ? [hints.productId] : []);
+    if (productIds.length) {
+        const byProduct = packages.find((p) => productIds.includes(p.productId));
         if (byProduct) return byProduct;
 
         // Do not fall back to a package id when a product id was supplied but

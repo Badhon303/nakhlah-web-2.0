@@ -12,16 +12,20 @@ import {
   ChevronRight,
   Moon,
   Mail,
+  Trash2,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/nakhlah/ThemeToggle"
 import { signOut, getSessionSync } from "@/lib/auth-client"
 import { getSessionToken } from "@/lib/authUtils"
-import { logoutUser } from "@/services/api/auth"
+import { deleteMyAccount, logoutUser } from "@/services/api/auth"
 import { ConfirmPrompt } from "@/components/nakhlah/ConfirmPrompt"
+import { toast } from "sonner"
 
 export default function SettingsPage({ onBack, onNavigate }) {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false)
 
   const accountItems = [
     {
@@ -74,6 +78,22 @@ export default function SettingsPage({ onBack, onNavigate }) {
     } catch {
       // ignore network errors, still proceed to clear local session
     }
+    await signOut({ redirect: true, callbackUrl: "/auth/login" })
+  }
+
+  const handleDeleteAccount = async () => {
+    setIsDeletingAccount(true)
+    const session = getSessionSync()
+    const token = getSessionToken(session)
+    const result = await deleteMyAccount(token)
+
+    if (!result.success) {
+      setIsDeletingAccount(false)
+      setShowDeleteConfirm(false)
+      toast.error(result.error || "Unable to delete your account. Please try again.")
+      return
+    }
+
     await signOut({ redirect: true, callbackUrl: "/auth/login" })
   }
 
@@ -247,6 +267,29 @@ export default function SettingsPage({ onBack, onNavigate }) {
             <ChevronRight className="h-5 w-5 shrink-0 text-destructive/60 transition-transform group-hover:translate-x-0.5" />
           </button>
         </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.27, duration: 0.4 }}
+        >
+          <button
+            type="button"
+            onClick={() => setShowDeleteConfirm(true)}
+            className="group flex w-full items-center gap-4 rounded-none border-x-0 border-t-0 border-b border-destructive/20 bg-transparent px-0 py-4 text-left transition-colors hover:bg-destructive/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive lg:rounded-2xl lg:border lg:bg-card"
+          >
+            <Trash2 className="h-8 w-8 shrink-0 text-destructive" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold text-destructive">
+                Delete account
+              </span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                Permanently delete your account and learning data
+              </span>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-destructive/60 transition-transform group-hover:translate-x-0.5" />
+          </button>
+        </motion.div>
       </div>
 
       <ConfirmPrompt
@@ -258,6 +301,17 @@ export default function SettingsPage({ onBack, onNavigate }) {
         cancelLabel="Stay Signed In"
         onConfirm={handleLogout}
         isPending={isLoggingOut}
+      />
+
+      <ConfirmPrompt
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Delete your account permanently?"
+        description="This permanently deletes your Nakhlah account and learning data. You will be signed out, and this action cannot be undone."
+        confirmLabel="Delete Account"
+        cancelLabel="Keep My Account"
+        onConfirm={handleDeleteAccount}
+        isPending={isDeletingAccount}
       />
     </main>
   )

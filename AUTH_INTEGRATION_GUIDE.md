@@ -21,7 +21,20 @@ NEXT_PUBLIC_GOOGLE_CLIENT_ID=your_web_google_client_id_here
 NEXT_PUBLIC_GOOGLE_OAUTH_REDIRECT_URI=https://uat.nakhlah.net/api/auth/callback/google
 GOOGLE_CLIENT_ID=your_google_client_id_here
 GOOGLE_CLIENT_SECRET=your_google_client_secret_here
+
+# Apple Sign in with Apple
+NEXT_PUBLIC_APPLE_CLIENT_ID=your_apple_service_id_here
+NEXT_PUBLIC_APPLE_REDIRECT_URI=https://your-site.example.com/auth/login
 ```
+
+## Apple Sign-In Setup
+
+- Enable Sign in with Apple for the iOS App ID whose bundle identifier is `com.nakhlah.ios`, and ensure the provisioning profile includes that capability.
+- Create an Apple Service ID for browser sign-in, associate it with the primary App ID, and register the HTTPS domain and exact return URL used by `NEXT_PUBLIC_APPLE_REDIRECT_URI`.
+- Set `NEXT_PUBLIC_APPLE_CLIENT_ID` to that Service ID in the web and mobile build environment. Native iOS sign-in uses Apple's system authorization sheet; the Service ID is used by the browser fallback.
+- Set backend `APPLE_SERVICE_ID` to the Service ID and `APPLE_APP_ID` to `com.nakhlah.ios`. The API verifies tokens against both audiences so native iOS and browser sign-in can use the same account endpoint.
+- The login screen sends Apple's identity token to `POST /api/users/social-login`, then uses the existing social redirect and onboarding flow.
+- Run `npx cap sync ios` after dependency or native project changes.
 
 ## Native Google Sign-In Setup
 
