@@ -3,11 +3,11 @@ const path = require("path");
 
 async function main() {
   const sharp = require("sharp");
-  const logoPath = path.join(__dirname, "..", "logo.webp");
+  const logoPath = path.join(__dirname, "..", "public", "Nakhlah-logo.png");
   const iconDir = path.join(__dirname, "..", "ios", "App", "App", "Assets.xcassets", "AppIcon.appiconset");
 
   if (!fs.existsSync(logoPath)) {
-    console.error("logo.webp not found at", logoPath);
+    console.error("Nakhlah-logo.png not found at", logoPath);
     process.exit(1);
   }
 

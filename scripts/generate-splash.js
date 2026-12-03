@@ -3,7 +3,7 @@ const path = require("path");
 
 async function main() {
   const sharp = require("sharp");
-  const logoPath = path.join(__dirname, "..", "logo.webp");
+  const logoPath = path.join(__dirname, "..", "public", "Nakhlah-logo.png");
   const resDir = path.join(__dirname, "..", "android", "app", "src", "main", "res");
 
   // Splash screen sizes for portrait

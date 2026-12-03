@@ -27,6 +27,10 @@ export const viewport = {
 export const metadata = {
   title: "Nakhlah",
   description: "Language learning platform",
+  icons: {
+    icon: "/Nakhlah-logo.png",
+    apple: "/Nakhlah-logo.png",
+  },
 };
 
 export default function RootLayout({ children }) {

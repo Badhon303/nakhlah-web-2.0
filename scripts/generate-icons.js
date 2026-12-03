@@ -13,11 +13,11 @@ async function main() {
     sharp = require("sharp");
   }
 
-  const logoPath = path.join(__dirname, "..", "logo.webp");
+  const logoPath = path.join(__dirname, "..", "public", "Nakhlah-logo.png");
   const resDir = path.join(__dirname, "..", "android", "app", "src", "main", "res");
 
   if (!fs.existsSync(logoPath)) {
-    console.error("logo.webp not found at", logoPath);
+    console.error("Nakhlah-logo.png not found at", logoPath);
     process.exit(1);
   }
 
@@ -33,9 +33,9 @@ async function main() {
     const outDir = path.join(resDir, dir);
     if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
 
-    // Foreground for adaptive icons: 108dp canvas, logo at ~40% (safe zone)
-    const fgSize = Math.round(size * 1.5);
-    const fgLogoSize = Math.round(fgSize * 0.40);
+    // Adaptive icons use a 108dp canvas with artwork inside the 66dp safe zone.
+    const fgSize = Math.round(size * 2.25);
+    const fgLogoSize = Math.round(fgSize * (66 / 108));
     const fgPadding = Math.round((fgSize - fgLogoSize) / 2);
 
     await sharp(logoPath)
