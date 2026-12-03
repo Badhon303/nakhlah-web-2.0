@@ -6,6 +6,7 @@
 @tailwind utilities;
 
 :root {
+  --status-bar-color: #8249df;
   /*
    * Capacitor 8.3+ injects --safe-area-inset-* natively on Android (edge-to-edge
    * is enforced from targetSdk 35+ and cannot be opted out of on Android 16).
@@ -47,7 +48,7 @@ body::before {
   left: 0;
   right: 0;
   height: var(--sat);
-  background: #8249df;
+  background: var(--status-bar-color);
   z-index: 2147483647;
   pointer-events: none;
 }
