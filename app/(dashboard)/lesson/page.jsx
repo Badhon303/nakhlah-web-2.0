@@ -38,6 +38,7 @@ import { markJourneyLandOnNewGift } from "@/lib/journeyScroll";
 import PalmTreesDepletedOverlay from "./PalmTreesDepletedOverlay";
 
 import LessonLoadingView from "./loading/LessonLoadingView";
+import { trackEvent } from "@/lib/monitoring/analytics";
 
 const LESSON_SESSION_STORAGE_KEY = "activeLessonSessionV1";
 const JOURNEY_REFRESH_FLAG_KEY = "nakhlah:journey-needs-refresh";
@@ -452,6 +453,9 @@ export default function LessonPage({ routeLessonId = "" }) {
   const autoplayedAudioQuestionIdRef = useRef(null);
   const totalAnswerAttemptsRef = useRef(0);
   const correctAnswerAttemptsRef = useRef(0);
+  const trackedLessonViewKeyRef = useRef("");
+  const trackedLessonCompletionKeyRef = useRef("");
+  const lessonStartedRef = useRef(false);
 
   const totalQuestions = questions.length;
   const totalScoredQuestions = questions.filter(isScoredQuestion).length;
@@ -643,6 +647,13 @@ export default function LessonPage({ routeLessonId = "" }) {
         }
 
         setQuestions(orderedQuestions);
+        if (trackedLessonViewKeyRef.current !== lessonSessionKey) {
+          const activityType = selectedLessonIsExam ? "quiz" : "lesson";
+          trackEvent("lesson_view", { activity_type: activityType });
+          trackedLessonViewKeyRef.current = lessonSessionKey;
+          trackedLessonCompletionKeyRef.current = "";
+          lessonStartedRef.current = false;
+        }
         setCurrentIndex(0);
         setElapsedSeconds(0);
         setTimerStartedAtMs(Date.now());
@@ -1084,6 +1095,15 @@ export default function LessonPage({ routeLessonId = "" }) {
   };
 
   const recordAnswerAttempt = (isAnswerCorrect) => {
+    if (!lessonStartedRef.current) {
+      trackEvent("lesson_start", {
+        activity_type: isExamLesson ? "quiz" : "lesson",
+      });
+      lessonStartedRef.current = true;
+    }
+    trackEvent(isExamLesson ? "quiz_activity" : "practice_activity", {
+      question_type: questionType,
+    });
     totalAnswerAttemptsRef.current += 1;
     setTotalAnswerAttempts(totalAnswerAttemptsRef.current);
     if (isAnswerCorrect) {
@@ -1118,6 +1138,7 @@ export default function LessonPage({ routeLessonId = "" }) {
 
   const completeLessonAndRedirect = async ({
     skipLearnerProgress = false,
+    completionConfirmed = false,
     rewardPayload = null,
     accuracyPercentageOverride = null,
     hasWrongAnswerOverride = null,
@@ -1153,6 +1174,21 @@ export default function LessonPage({ routeLessonId = "" }) {
           ...(progressPayload || {}),
         });
       }
+    }
+
+    const completionTrackingKey = buildLessonSessionKey({
+      lessonId,
+      taskId: selectedNodeId,
+      isExamLesson,
+    });
+    if (
+      (learnerProgressSucceeded || completionConfirmed) &&
+      trackedLessonCompletionKeyRef.current !== completionTrackingKey
+    ) {
+      trackEvent("lesson_complete", {
+        activity_type: isExamLesson ? "quiz" : "lesson",
+      });
+      trackedLessonCompletionKeyRef.current = completionTrackingKey;
     }
 
     let finalTaskPosition = null;
@@ -1380,6 +1416,7 @@ export default function LessonPage({ routeLessonId = "" }) {
         setFullMarksRewardData(rewardData);
         await completeLessonAndRedirect({
           skipLearnerProgress: true,
+          completionConfirmed: true,
           rewardPayload: rewardData,
           forceDailyQuestRefresh: true,
           accuracyPercentageOverride: calculateAccuracyPercentage(),

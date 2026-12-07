@@ -7,6 +7,7 @@ import { signOut, useSession } from "next-auth/react";
 import { getSessionToken, isSessionValid } from "@/lib/authUtils";
 import { fetchMyProfile } from "@/services/api/auth";
 import { clearJourneyScrollOverrides } from "@/lib/journeyScroll";
+import { trackEvent } from "@/lib/monitoring/analytics";
 
 const SESSION_GRACE_MS = 2500;
 const SESSION_RETRY_MS = 400;
@@ -57,6 +58,7 @@ export default function SocialRedirectPage() {
         resolvedRef.current = true;
         clearJourneyScrollOverrides();
         if (profileResult.success && profileResult.profile) {
+          trackEvent("login", { method: "google" });
           router.replace("/");
           return;
         }

@@ -1,7 +1,7 @@
 "use client";
 
 import { FreshDateMascot } from "@/components/nakhlah/DateMascot";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ProgressSteps } from "@/components/nakhlah/ProgressSteps";
@@ -35,6 +35,7 @@ import { useOnboardingGlobalsStore } from "@/stores/useOnboardingGlobalsStore";
 import { signIn } from "next-auth/react";
 import { toast } from "@/components/nakhlah/Toast";
 import { buildApiUrl } from "@/lib/api-config";
+import { trackEvent } from "@/lib/monitoring/analytics";
 
 const steps = [
   { id: 1, label: "Strength" },
@@ -218,6 +219,7 @@ export default function Onboarding() {
   const isLoadingOnboarding = isCheckingAuth || isLoadingGlobals;
   const loadingError = globalsError || "";
   const [isRegistering, setIsRegistering] = useState(false);
+  const registrationTrackedRef = useRef(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   const getMediaUrl = (url) => {
@@ -396,16 +398,30 @@ export default function Onboarding() {
 
   const handleNext = async () => {
     if (isSocialSignup && currentStep === 8) {
+      trackEvent("onboarding_step_complete", {
+        step_number: currentStep,
+        skipped: false,
+      });
       setCurrentStep(10);
       return;
     }
 
     if (currentStep === 9) {
+      trackEvent("onboarding_step_complete", {
+        step_number: currentStep,
+        skipped: false,
+      });
       await handleRegistration();
       return;
     }
 
-    if (currentStep < steps.length) setCurrentStep((s) => s + 1);
+    if (currentStep < steps.length) {
+      trackEvent("onboarding_step_complete", {
+        step_number: currentStep,
+        skipped: false,
+      });
+      setCurrentStep((s) => s + 1);
+    }
   };
 
   const handleBack = () => {
@@ -417,6 +433,10 @@ export default function Onboarding() {
   };
 
   const handleSkip = () => {
+    trackEvent("onboarding_step_complete", {
+      step_number: currentStep,
+      skipped: true,
+    });
     // Clear selection for current step before moving to next
     switch (currentStep) {
       case 1: // Strength
@@ -480,6 +500,10 @@ export default function Onboarding() {
         return;
       }
 
+      if (!registrationTrackedRef.current) {
+        trackEvent("sign_up", { method: "password" });
+        registrationTrackedRef.current = true;
+      }
       toast.success("Registration successful!");
 
       const signInResult = await signIn("credentials", {
@@ -537,6 +561,10 @@ export default function Onboarding() {
     if (!profileResult.success) {
       toast.error(profileResult.error || "Failed to save profile");
       return;
+    }
+
+    if (isSocialSignup) {
+      trackEvent("sign_up", { method: "google" });
     }
 
     localStorage.setItem(

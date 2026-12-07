@@ -5,6 +5,7 @@ import MainLayout from "@/components/MainLayout";
 import { ThemeProvider } from "next-themes";
 import SessionProvider from "@/components/SessionProvider";
 import { CustomToaster } from "@/components/nakhlah/Toast";
+import MonitoringProvider from "@/components/monitoring/MonitoringProvider";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -41,20 +42,22 @@ export default function RootLayout({ children }) {
       <body
         className={`${inter.variable} ${geistMono.variable} antialiased overflow-x-hidden`}
       >
-        <SessionProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            themes={["light", "dark"]}
-            storageKey="nakhlah-theme"
-            disableTransitionOnChange
-          >
-            <ConditionalNavbar />
-            <MainLayout>{children}</MainLayout>
-            <CustomToaster />
-          </ThemeProvider>
-        </SessionProvider>
+        <MonitoringProvider>
+          <SessionProvider>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              themes={["light", "dark"]}
+              storageKey="nakhlah-theme"
+              disableTransitionOnChange
+            >
+              <ConditionalNavbar />
+              <MainLayout>{children}</MainLayout>
+              <CustomToaster />
+            </ThemeProvider>
+          </SessionProvider>
+        </MonitoringProvider>
       </body>
     </html>
   );

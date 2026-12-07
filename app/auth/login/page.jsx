@@ -16,6 +16,7 @@ import { queueToastAfterNavigation, toast } from "@/components/nakhlah/Toast";
 import { useProfileStore } from "@/stores/useProfileStore";
 import { clearJourneyScrollOverrides } from "@/lib/journeyScroll";
 import { AppStoreBadges } from "@/components/nakhlah/AppStoreBadges";
+import { trackEvent } from "@/lib/monitoring/analytics";
 
 function socialLoginErrorMessage(error, message) {
   if (message) return message;
@@ -85,6 +86,7 @@ function LoginForm() {
       }
 
       if (result?.ok) {
+        trackEvent("login", { method: "password" });
         queueToastAfterNavigation("success", "Login successful!");
         clearProfile();
         router.push("/");
