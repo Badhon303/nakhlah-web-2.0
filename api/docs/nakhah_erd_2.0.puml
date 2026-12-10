@@ -1,0 +1,315 @@
+@startuml
+!theme plain
+hide methods
+hide stereotypes
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  HeaderBackgroundColor #DBEAFE
+}
+
+title Nakhlah API — Entity Relationship Diagram
+caption Current Payload collections and globals (embedded JSON/array fields are shown inline)
+
+entity "Users" as Users {
+  * id : UUID <<PK>>
+  --
+  email : string <<unique>>
+  password : string
+  sid : string <<unique>>
+  provider : enum(local, google, apple)
+  role : enum(admin, instructor, operator, user)
+  socialMediaPictureUrl : string
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "User Profile" as UserProfile {
+  * id : UUID <<PK>>
+  --
+  user : UUID <<FK, unique>>
+  profilePicture : UUID <<FK>>
+  fullName : string
+  contactNumber : string
+  onboardInfo : JSON
+  currentProgress : JSON
+  learnerStreak : JSON
+  gamificationStock : JSON
+  dailyChallengeActivity : JSON
+  openedGiftBoxes : array<taskId>
+  isSubscribed : boolean
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Levels" as Levels {
+  * id : UUID <<PK>>
+  --
+  title : string
+  levelOrder : integer
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Units" as Units {
+  * id : UUID <<PK>>
+  --
+  level : UUID <<FK>>
+  unitIcon : UUID <<FK>>
+  title : string
+  unitDescription : text
+  achievementTitle : string
+  levelOrder : integer
+  unitOrder : integer
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Tasks" as Tasks {
+  * id : UUID <<PK>>
+  --
+  unit : UUID <<FK>>
+  title : string
+  isGiftBox : boolean
+  levelOrder : integer
+  unitOrder : integer
+  taskOrder : integer
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Lessons" as Lessons {
+  * id : UUID <<PK>>
+  --
+  task : UUID <<FK>>
+  title : string
+  isExam : boolean
+  levelOrder : integer
+  unitOrder : integer
+  taskOrder : integer
+  lessonOrder : integer
+  questions : embedded array<Question>
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Question (embedded)" as Question {
+  * id : UUID <<array row>>
+  --
+  questionType : enum(learn, true_false, mcq, fill_blank, pair_matching, word_making, sentence_making)
+  questionTitle : string
+  questionMedia : embedded array<QuestionMedia>
+  learnAnswer : JSON
+  trueFalseAnswer : boolean
+  mcqFillBlankAnswer : embedded array<AnswerOption>
+  pairMatchingAnswer : embedded array<MatchingPair>
+  sentenceWordMakingAnswer : embedded array<OrderedPart>
+}
+
+entity "General Media" as GeneralMedia {
+  * id : UUID <<PK>>
+  --
+  alt : string
+  filename : string
+  mimeType : string
+  url : string
+  filesize : integer
+  width : integer
+  height : integer
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Questionnaires Media" as QuestionnairesMedia {
+  * id : UUID <<PK>>
+  --
+  alt : string
+  filename : string
+  mimeType : string
+  url : string
+  filesize : integer
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Feedback" as Feedback {
+  * id : UUID <<PK>>
+  --
+  user : UUID <<FK>>
+  category : enum(general, bug, suggestion, complaint)
+  message : string
+  status : enum(open, in_progress, closed)
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Subscription Plans" as SubscriptionPlans {
+  * id : UUID <<PK>>
+  --
+  name : string
+  interval : enum(month, year)
+  price : number
+  paypalPlanId : string
+  rcProductIds : string[]
+  isActive : boolean
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "User Subscriptions" as UserSubscriptions {
+  * id : UUID <<PK>>
+  --
+  user : UUID <<FK>>
+  plan : UUID <<FK>>
+  status : enum(active, cancelled, expired, past_due)
+  source : enum(paypal, tap, revenuecat)
+  paypalSubscriptionId : string <<unique>>
+  tapCustomerId : string
+  tapCardId : string
+  tapPaymentAgreementId : string
+  revenuecatOriginalTransactionId : string <<unique>>
+  revenuecatAppUserId : string
+  revenuecatProductId : string
+  store : string
+  currentPeriodStart : datetime
+  currentPeriodEnd : datetime
+  cancelAtPeriodEnd : boolean
+  cancelledAt : datetime
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Date Packages" as DatePackages {
+  * id : UUID <<PK>>
+  --
+  name : string
+  dateAmount : integer
+  price : number
+  rcProductIds : string[]
+  description : string
+  isActive : boolean
+  sortOrder : integer <<unique>>
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Date Transactions" as DateTransactions {
+  * id : UUID <<PK>>
+  --
+  user : UUID <<FK>>
+  type : enum(purchase, refund)
+  amount : number
+  relatedPackage : UUID <<FK>>
+  paymentProvider : enum(paypal, tap, revenuecat)
+  paypalOrderId : string <<unique>>
+  revenuecatTransactionId : string <<unique>>
+  revenuecatProductId : string
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "Webhook Logs" as WebhookLogs {
+  * id : UUID <<PK>>
+  --
+  source : enum(paypal, tap, revenuecat)
+  eventType : string
+  eventId : string
+  paypalEventId : string
+  verified : boolean
+  processed : boolean
+  error : string
+  payload : JSON
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity "About (global)" as About {
+  about : richtext
+  jobVacancy : richtext
+  fees : richtext
+  developers : richtext
+  partners : richtext
+  websiteUrl : string
+  updatedBy : UUID <<FK>>
+  updatedAt : datetime
+}
+
+entity "Help Center (global)" as HelpCenter {
+  learningGuide : richtext
+  paymentAndSubscriptionPolicy : richtext
+  refundPolicyAndCancellationPolicy : richtext
+  faq : embedded array<FAQ>
+  updatedBy : UUID <<FK>>
+  updatedAt : datetime
+}
+
+entity "Legal Documents (global)" as LegalDocuments {
+  termsAndConditions : richtext
+  privacyPolicy : richtext
+  updatedBy : UUID <<FK>>
+  updatedAt : datetime
+}
+
+entity "User Onboarding (global)" as UserOnboarding {
+  purpose : embedded group/array
+  goal : embedded group/array
+  country : embedded group/array
+  userSource : embedded group/array
+  languageStrength : embedded group/array
+  age : embedded group/array
+  interests : embedded group/array
+  updatedBy : UUID <<FK>>
+  updatedAt : datetime
+}
+
+entity "Gamification (global)" as Gamification {
+  rewardRules : embedded groups
+  dailyQuest : embedded groups
+  badges : embedded groups
+  icons : UUID[] <<FK to General Media>>
+}
+
+' Core learning hierarchy
+Levels ||--o{ Units : contains
+Units ||--o{ Tasks : contains
+Tasks ||--o{ Lessons : contains
+Lessons ||--o{ Question : embeds
+Question }o--o{ QuestionnairesMedia : optional question/answer media
+Units }o--o| QuestionnairesMedia : optional unit icon
+
+' Account, profile and user activity
+Users ||--o| UserProfile : has profile
+GeneralMedia ||--o{ UserProfile : optional profile picture
+Users ||--o{ Feedback : submits
+
+' Billing and payments
+Users ||--o{ UserSubscriptions : has
+SubscriptionPlans ||--o{ UserSubscriptions : selected plan
+Users ||--o{ DateTransactions : makes
+DatePackages |o--o{ DateTransactions : purchased as
+
+' Global configuration/editor attribution and uploaded assets
+Users |o--o{ About : updated by
+Users |o--o{ HelpCenter : updated by
+Users |o--o{ LegalDocuments : updated by
+Users |o--o{ UserOnboarding : updated by
+GeneralMedia }o--o{ UserOnboarding : option images
+GeneralMedia }o--o{ Gamification : badge/quest icons
+
+note right of UserProfile
+  Progress, streak, balances, daily activity and opened gift-box IDs
+  are stored as JSON/array fields on the profile, not separate tables.
+end note
+
+note right of Lessons
+  Questions, answer choices, matching pairs, ordered parts and question
+  media references are nested Payload array rows inside each lesson.
+end note
+
+note bottom of WebhookLogs
+  Webhook payloads are retained as JSON. There are no relational links
+  from a webhook event to a user, plan or transaction in the schema.
+end note
+
+@enduml

@@ -124,6 +124,25 @@ export function UserStats() {
   }, [loadStats]);
 
   useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const handleSubscriptionUpdated = () => {
+      void loadStats(true);
+    };
+
+    window.addEventListener(
+      "nakhlah:subscription-updated",
+      handleSubscriptionUpdated,
+    );
+    return () => {
+      window.removeEventListener(
+        "nakhlah:subscription-updated",
+        handleSubscriptionUpdated,
+      );
+    };
+  }, [loadStats]);
+
+  useEffect(() => {
     if (typeof document === "undefined") return undefined;
 
     const handleVisibilityChange = () => {
@@ -399,7 +418,14 @@ export function UserStats() {
             className="lg:hidden flex items-center space-x-2 text-lg font-semibold cursor-pointer"
           >
             <PalmIcon className="text-destructive" />
-            <span className="text-accent-foreground">{palmTreesCount}</span>
+            {hasProSubscription ? (
+              <InfinityIcon
+                className="h-5 w-5 text-accent-foreground"
+                aria-label="Unlimited Palm Trees"
+              />
+            ) : (
+              <span className="text-accent-foreground">{palmTreesCount}</span>
+            )}
           </div>
 
           <div className="hidden lg:block">
@@ -411,7 +437,14 @@ export function UserStats() {
                   className="flex items-center space-x-2 text-lg font-semibold"
                 >
                   <PalmIcon className="text-destructive" />
-                  <span className="text-foreground">{palmTreesCount}</span>
+                  {hasProSubscription ? (
+                    <InfinityIcon
+                      className="h-5 w-5 text-foreground"
+                      aria-label="Unlimited Palm Trees"
+                    />
+                  ) : (
+                    <span className="text-foreground">{palmTreesCount}</span>
+                  )}
                 </Button>
               </HoverCardTrigger>
               <HoverCardContent className="w-80 space-y-4" align="end">

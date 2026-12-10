@@ -234,7 +234,10 @@ export default function PremiumSubscription({ onBack, initialPlan }) {
 
     toast.success("Subscription activated!");
     await refreshEntitlements();
-    await waitForActiveSubscription(plan.id);
+    const subscription = await waitForActiveSubscription(plan.id);
+    if (subscription && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("nakhlah:subscription-updated"));
+    }
   };
 
   const isSubscriptionActive =
@@ -314,7 +317,10 @@ export default function PremiumSubscription({ onBack, initialPlan }) {
 
     toast.success("Plan switched successfully.");
     await refreshEntitlements();
-    await waitForActiveSubscription(pendingSwitchPlan.id);
+    const subscription = await waitForActiveSubscription(pendingSwitchPlan.id);
+    if (subscription && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("nakhlah:subscription-updated"));
+    }
   };
 
   const handleSubscriptionCheckout = async () => {

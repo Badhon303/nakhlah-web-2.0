@@ -202,7 +202,10 @@ export default function StorePage() {
     setShowConfetti(true)
     setTimeout(() => setShowConfetti(false), 2000)
     await refreshEntitlements()
-    await waitForActiveSubscription(plan.id)
+    const subscription = await waitForActiveSubscription(plan.id)
+    if (subscription && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("nakhlah:subscription-updated"))
+    }
   }
 
   const handleSubscriptionCheckout = async (plan) => {
@@ -245,7 +248,10 @@ export default function StorePage() {
     setShowConfetti(true)
     setTimeout(() => setShowConfetti(false), 2000)
     await refreshEntitlements()
-    await waitForActiveSubscription(plan.id)
+    const subscription = await waitForActiveSubscription(plan.id)
+    if (subscription && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("nakhlah:subscription-updated"))
+    }
   }
 
   const promptCancelSubscription = () => {
